@@ -2,7 +2,9 @@
 
 Alada Flutter project — phone-er SMS theke **IVAC login OTP** ar **bKash / Nagad / Rocket / Upay / Tap / DBBL payment OTP** automatically apnar PC-r Lafanga bridge-e pathay.
 
-Ei repo ta Lafanga extension/bridge project theke **sompurno alada**. Extension/bridge repo-te pairing QR, LAN OTP listener (port `4791`) ar auto-submit support ache; ei app ta shudhu phone-er dike SMS dhore bridge-e pathay.
+Ei repo ta Lafanga extension/bridge project theke **sompurno alada**: `https://github.com/hussain1107059/lafanga_app`. Extension/bridge repo (`https://github.com/hussain1107059/Lafanga`) te pairing QR, LAN OTP listener (port `4791`) ar auto-submit support ache; ei app ta shudhu phone-er dike SMS dhore bridge-e pathay.
+
+VS Code e ei folder ta alada window hishebe khulun (`File → Open Folder… → D:\BadhonByte\lafanga_app`), tahole Lafanga extension repo-r sathe mix hobe na.
 
 ## Ki kore
 
