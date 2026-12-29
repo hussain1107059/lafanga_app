@@ -54,7 +54,7 @@ APK output (per-phone CPU architecture, tai size kom):
 
 `--split-per-abi` na diye universal `flutter build apk --release` korle sob CPU architecture ek APK-te jome ~62 MB hoy; tai release-er jonno split build-i use korun. Split korleo QR scanner-er ML Kit model bundled thake (fully offline scan), kono feature kom hoy na.
 
-Notun build publish korte: GitHub-e notun release (jemon `v1.0.4`) koro ar `lafanga-auto-otp.apk` + `lafanga-auto-otp-armeabi-v7a.apk` asset upload koro; popup-er `releases/latest/download/...` link automatically notun release-e jabe.
+Notun build publish korte: GitHub-e notun release (jemon `v1.0.5`) koro ar `lafanga-auto-otp.apk` + `lafanga-auto-otp-armeabi-v7a.apk` asset upload koro; popup-er `releases/latest/download/...` link automatically notun release-e jabe.
 
 Release build default-e debug signing key use kore so install kora jay; store-e publish korar age nijer keystore configure korun.
 
@@ -101,6 +101,7 @@ lafanga_app/
 
 ## Troubleshooting
 
+- **Extension/bridge theke phone remove korar por Scan QR option ashe na**: app-ta bridge-er sathe check kore; extension theke remove kora phone er token 401 pele app nijei local stale pairing muche **Scan QR code** option abar dey (app khule/resume korlei auto check hoy). Tarpor extension theke **Pair phone** cheye notun QR scan korun.
 - **QR scan hoy na**: camera permission check korun; manual paste option ache (extension-er "Copy pairing link" button theke copy kore paste korun).
 - **Pairing failed / 401**: QR 5 minute-e expire hoy ba agei use hoy geche — extension theke abar **Pair phone** chele notun QR nin.
 - **Bridge unreachable**: phone ar PC same WiFi-e ache kina, PC-r LAN IP `http://<IP>:4791/health` phone browser-e khule dekhun, Windows Firewall-e TCP 4791 private network allow ache kina dekhte paren.

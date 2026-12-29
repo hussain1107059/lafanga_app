@@ -129,6 +129,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _loading = true;
   bool _pairing = false;
   bool _testing = false;
+  bool _verifyingPairing = false;
   String _pairError = '';
   ConnectionResult? _connection;
 
@@ -199,9 +200,41 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         _state = next;
         _loading = false;
       });
+      if (next.paired) {
+        unawaited(_verifyPairedWithBridge());
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() => _loading = false);
+    }
+  }
+
+  /// Checks whether the bridge still knows this phone. If the phone was
+  /// removed from the extension/bridge, clear the stale local pairing so the
+  /// "Scan QR code" option appears again automatically.
+  Future<void> _verifyPairedWithBridge() async {
+    if (_verifyingPairing || _pairing) return;
+    _verifyingPairing = true;
+    try {
+      final result = await MobileOtpBridge.testConnection();
+      if (!mounted) return;
+      if (result.httpCode == 401) {
+        final next = await MobileOtpBridge.disconnect();
+        if (!mounted) return;
+        setState(() {
+          _state = next;
+          _connection = null;
+          _pairError =
+              'Phone pairing was removed on the bridge. Scan a new QR from the extension.';
+        });
+        _showSnack(_pairError, error: true);
+      } else if (result.ok) {
+        setState(() => _connection = result);
+      }
+    } catch (_) {
+      // Bridge may be offline; keep the local pairing until reachable.
+    } finally {
+      _verifyingPairing = false;
     }
   }
 
@@ -360,6 +393,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(() => _testing = true);
     final result = await MobileOtpBridge.testConnection();
     if (!mounted) return;
+    if (result.httpCode == 401) {
+      final next = await MobileOtpBridge.disconnect();
+      if (!mounted) return;
+      setState(() {
+        _testing = false;
+        _state = next;
+        _connection = null;
+        _pairError =
+            'Phone pairing was removed on the bridge. Scan a new QR from the extension.';
+      });
+      if (!silent) {
+        _showSnack(_pairError, error: true);
+      }
+      return;
+    }
     setState(() {
       _testing = false;
       _connection = result;
@@ -369,9 +417,6 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         result.error ?? 'Could not reach the bridge.',
         error: true,
       );
-    }
-    if (!result.ok && result.httpCode == 401) {
-      await _refresh();
     }
   }
 
