@@ -2,7 +2,9 @@
 
 Alada Flutter project — phone-er SMS theke **IVAC login OTP** ar **bKash / Nagad / Rocket / Upay / Tap / DBBL payment OTP** automatically apnar PC-r Lafanga bridge-e pathay.
 
-Direct APK download: [lafanga-auto-otp.apk](https://github.com/hussain1107059/lafanga_app/releases/latest/download/lafanga-auto-otp.apk) (extension popup-er **Download Android app (APK)** link o eta-i).
+Direct APK download (64-bit phones, most Android phones): [lafanga-auto-otp.apk](https://github.com/hussain1107059/lafanga_app/releases/latest/download/lafanga-auto-otp.apk) (extension popup-er **Download Android app (APK)** link o eta-i, ~23 MB).
+
+Purono 32-bit phone-er jonno: [lafanga-auto-otp-armeabi-v7a.apk](https://github.com/hussain1107059/lafanga_app/releases/latest/download/lafanga-auto-otp-armeabi-v7a.apk) (~19 MB).
 
 Ei repo ta Lafanga extension/bridge project theke **sompurno alada**: `https://github.com/hussain1107059/lafanga_app`. Extension/bridge repo (`https://github.com/hussain1107059/Lafanga`) te pairing QR, LAN OTP listener (port `4791`) ar auto-submit support ache; ei app ta shudhu phone-er dike SMS dhore bridge-e pathay.
 
@@ -42,10 +44,17 @@ Requirements: Flutter 3.44+ (Dart 3.12+), Android SDK 36, Java 17.
 flutter pub get
 flutter analyze
 flutter test
-flutter build apk --release
+flutter build apk --release --split-per-abi
 ```
 
-APK output: `build/app/outputs/flutter-apk/app-release.apk` (repo-te ready APK `dist/lafanga-auto-otp.apk` hishebeo rakha ache).
+APK output (per-phone CPU architecture, tai size kom):
+
+- 64-bit (main release asset `lafanga-auto-otp.apk`): `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk` (~23 MB)
+- 32-bit (asset `lafanga-auto-otp-armeabi-v7a.apk`): `build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk` (~19 MB)
+
+`--split-per-abi` na diye universal `flutter build apk --release` korle sob CPU architecture ek APK-te jome ~62 MB hoy; tai release-er jonno split build-i use korun. Split korleo QR scanner-er ML Kit model bundled thake (fully offline scan), kono feature kom hoy na.
+
+Notun build publish korte: GitHub-e notun release (jemon `v1.0.2`) koro ar `lafanga-auto-otp.apk` + `lafanga-auto-otp-armeabi-v7a.apk` asset upload koro; popup-er `releases/latest/download/...` link automatically notun release-e jabe.
 
 Release build default-e debug signing key use kore so install kora jay; store-e publish korar age nijer keystore configure korun.
 
