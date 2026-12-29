@@ -21,7 +21,7 @@ VS Code e ei folder ta alada window hishebe khulun (`File → Open Folder… →
 
 1. PC-te Lafanga bridge chalu thakbe ar phone+PC **same WiFi**-te thakbe.
 2. Chrome extension popup → **Live** tab → **Mobile Auto OTP** → **Pair phone**. 5-minute-er one-time QR + pairing link dekhay.
-3. Phone app khulun → **Scan QR code** (ba pairing link paste korun) → **Pair phone**.
+3. Phone app khulun → **Scan QR code** (ba pairing link paste korun) → **Pair phone**. Ek Chrome profile-e **max 2 ta phone** pair kora jay (jemon login-er phone ar payment-er phone alada); 3rd phone add korte age extension popup theke ekta phone Remove korte hobe.
 4. SMS permission allow korun. Notification permission optional (delivery alert-er jonno).
 5. App **PAIRED** dekhale `Test connection` chele bridge reachable kina dekhte paren.
 6. Windows Firewall prompt ashle **Private networks**-e allow korun. Manual rule (admin PowerShell):
