@@ -11,7 +11,7 @@ object OtpParser {
     private val dateRegex =
         Regex("\\b\\d{1,2}[/.\\-]\\d{1,2}[/.\\-](?:19|20)\\d{2}\\b")
     private val amountBeforeRegex =
-        Regex("(?:tk\\.?|bdt|taka|amount|rs\\.?)\\s*$", RegexOption.IGNORE_CASE)
+        Regex("(?:tk\\.?|৳|bdt|taka|amount|rs\\.?)\\s*$", RegexOption.IGNORE_CASE)
     private val durationAfterRegex = Regex(
         "^\\s*(?:%|percent|min\\b|mins\\b|minute|minutes|hour|hours|hrs|day|days|second|seconds)",
         RegexOption.IGNORE_CASE,
@@ -62,16 +62,21 @@ object OtpParser {
     private val ivacBodyMarkerRegex =
         Regex("\\bivac(?:[-_ ]?bd)?\\b", RegexOption.IGNORE_CASE)
 
-    private val walletSenderKeys = listOf(
-        "bkash",
-        "nagad",
-        "rocket",
-        "dutchbangla",
-        "dbbl",
-        "upay",
-        "surecash",
-        "tap",
-        "trustaxiata",
+    data class OtpRoute(val purpose: String, val channel: String)
+
+    // Sender rules and channel mapping follow phone_sms_provider's
+    // SmsApiClient.routeFor so wallet codes always win over IVAC words in the
+    // body and every supported wallet resolves to the same channel name the
+    // bridge/payment step uses.
+    private val walletSenderRules = listOf(
+        "bkash" to "bkash",
+        "nagad" to "nagad",
+        "rocket" to "rocket",
+        "dutchbangla" to "rocket",
+        "dbbl" to "rocket",
+        "upay" to "upay",
+        "surecash" to "surecash",
+        "tap" to "tap",
     )
     private val walletShortCodes = mapOf(
         "16247" to "bkash",
@@ -81,31 +86,79 @@ object OtpParser {
         "16267" to "surecash",
     )
 
+    // Non-masking gateway senders still carry the wallet name or a shortcode
+    // in the SMS body. Same order and Tap verb guard as visa_automation's
+    // detectChannel so "tap the link" in a login SMS is not read as Tap wallet.
+    private val walletBodyRules = listOf(
+        "bkash" to Regex("b[\\s._-]?kash|bkash|(?<!\\d)16247(?!\\d)", RegexOption.IGNORE_CASE),
+        "rocket" to Regex(
+            "rocket|dbbl|dutch[\\s._-]?bangla|(?<!\\d)16216(?!\\d)",
+            RegexOption.IGNORE_CASE,
+        ),
+        "nagad" to Regex("nagad|(?<!\\d)16167(?!\\d)", RegexOption.IGNORE_CASE),
+        "upay" to Regex("upay|(?<!\\d)16268(?!\\d)", RegexOption.IGNORE_CASE),
+        "surecash" to Regex("surecash|(?<!\\d)16267(?!\\d)", RegexOption.IGNORE_CASE),
+        "tap" to Regex("\\btap\\b|trust\\s*axiata", RegexOption.IGNORE_CASE),
+    )
+    private val tapVerbHintRegex = Regex(
+        "\\btap\\s+(?:the\\s+)?(?:link|here|below|this|these|to|on|for|and)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+
     fun isIvacLoginSms(sender: String, body: String): Boolean =
         sender.contains("IVAC", ignoreCase = true) ||
             ivacBodyMarkerRegex.containsMatchIn(normalizeDigits(body))
 
-    /** Wallet sender wins even if the body mentions IVAC or appointment. */
-    fun detectPurpose(sender: String, body: String): String? {
-        val compact = sender.lowercase().replace(Regex("[^a-z0-9]"), "")
-        if (compact.isNotEmpty()) {
-            if (walletShortCodes.containsKey(compact)) return "payment"
-            for (key in walletSenderKeys) {
-                if (key == "tap") {
-                    if (compact == "tap" ||
-                        compact == "tapbd" ||
-                        compact.contains("trustaxiata")
-                    ) {
-                        return "payment"
-                    }
-                } else if (compact.contains(key)) {
-                    return "payment"
-                }
+    private fun walletSenderChannel(compact: String): String? {
+        if (compact.isEmpty()) return null
+        walletShortCodes[compact]?.let { return it }
+        for ((key, channel) in walletSenderRules) {
+            val matched = if (key == "tap") {
+                compact == "tap" ||
+                    compact == "tapbd" ||
+                    compact.contains("trustaxiata")
+            } else {
+                compact.contains(key)
             }
+            if (matched) return channel
         }
-        if (isIvacLoginSms(sender, body)) return "login"
         return null
     }
+
+    private fun walletBodyChannel(body: String): String? {
+        for ((channel, regex) in walletBodyRules) {
+            if (!regex.containsMatchIn(body)) continue
+            if (channel == "tap" && tapVerbHintRegex.containsMatchIn(body)) continue
+            return channel
+        }
+        return null
+    }
+
+    /**
+     * Returns the route (purpose + wallet channel) for a supported SMS.
+     * Wallet sender wins first, then an IVAC sender, then wallet/IVAC markers
+     * in the body. Unknown senders return null and must not be forwarded.
+     */
+    fun detectRoute(sender: String, body: String): OtpRoute? {
+        val normalizedBody = normalizeDigits(body)
+        val compact = sender.lowercase().replace(Regex("[^a-z0-9]"), "")
+
+        walletSenderChannel(compact)?.let { return OtpRoute("payment", it) }
+        if (sender.contains("IVAC", ignoreCase = true)) {
+            return OtpRoute("login", "ivac")
+        }
+        walletBodyChannel(normalizedBody)?.let { return OtpRoute("payment", it) }
+        if (ivacBodyMarkerRegex.containsMatchIn(normalizedBody)) {
+            return OtpRoute("login", "ivac")
+        }
+        return null
+    }
+
+    fun detectPurpose(sender: String, body: String): String? =
+        detectRoute(sender, body)?.purpose
+
+    fun detectChannel(sender: String, body: String): String? =
+        detectRoute(sender, body)?.channel
 
     fun extractBestCode(sender: String, body: String): String? {
         val normalized = normalizeDigits(body)

@@ -31,6 +31,18 @@ void main() {
     expect(state.logs.first.ok, isTrue);
   });
 
+  test('ConnectionResult carries the pending wallet channel', () {
+    final result = ConnectionResult.fromMap({
+      'ok': true,
+      'httpCode': 200,
+      'pendingPurpose': 'payment',
+      'pendingChannel': 'bkash',
+      'runActive': true,
+    });
+    expect(result.pendingPurpose, 'payment');
+    expect(result.pendingChannel, 'bkash');
+  });
+
   testWidgets('Home screen renders the pairing UI', (tester) async {
     await tester.pumpWidget(const LafangaApp());
     await tester.pump(const Duration(milliseconds: 50));

@@ -56,6 +56,15 @@ class SmsReceiver : BroadcastReceiver() {
         timestamp: Long,
     ) {
         val code = OtpParser.extractBestCode(sender, body) ?: return
+        val route = OtpParser.detectRoute(sender, body)
+        if (route == null) {
+            MobileOtpStore.addLog(
+                context,
+                false,
+                "OTP SMS ignored - not a supported login or payment sender",
+            )
+            return
+        }
         val fingerprint = fingerprint(timestamp, sender, code, body)
         if (MobileOtpStore.isDuplicateSms(context, fingerprint)) return
 
@@ -89,8 +98,7 @@ class SmsReceiver : BroadcastReceiver() {
             return
         }
 
-        val detectedPurpose = OtpParser.detectPurpose(sender, body)
-        if (detectedPurpose != null && detectedPurpose != pendingPurpose) {
+        if (route.purpose != pendingPurpose) {
             val pendingLabel = if (pendingPurpose == "payment") "Payment" else "Login"
             MobileOtpStore.addLog(
                 context,
@@ -99,10 +107,19 @@ class SmsReceiver : BroadcastReceiver() {
             )
             return
         }
+        val pendingChannel = heartbeat.pendingChannel
+        if (!pendingChannel.isNullOrBlank() && route.channel != pendingChannel) {
+            val pendingLabel = if (pendingPurpose == "payment") "Payment" else "Login"
+            MobileOtpStore.addLog(
+                context,
+                false,
+                "Different wallet OTP ignored - $pendingLabel OTP is pending",
+            )
+            return
+        }
 
-        val purposeToSend = detectedPurpose ?: pendingPurpose
-        val result = MobileApi.sendOtp(config, code, purposeToSend)
-        val purposeLabel = if ((result.purpose ?: purposeToSend) == "payment") {
+        val result = MobileApi.sendOtp(config, code, route.purpose, route.channel)
+        val purposeLabel = if ((result.purpose ?: route.purpose) == "payment") {
             "Payment"
         } else {
             "Login"

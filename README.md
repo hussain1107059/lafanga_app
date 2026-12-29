@@ -1,6 +1,6 @@
 # Lafanga Auto OTP (Android app)
 
-Alada Flutter project — phone-er SMS theke **IVAC login OTP** ar **bKash / Nagad / Rocket / Upay / Tap / DBBL payment OTP** automatically apnar PC-r Lafanga bridge-e pathay.
+Alada Flutter project — phone-er SMS theke **IVAC login OTP** ar **bKash / Nagad / Rocket / DBBL / Upay / SureCash / Tap payment OTP** automatically apnar PC-r Lafanga bridge-e pathay.
 
 Direct APK download (64-bit phones, most Android phones): [lafanga-auto-otp.apk](https://github.com/hussain1107059/lafanga_app/releases/latest/download/lafanga-auto-otp.apk) (extension popup-er **Download Android app (APK)** link o eta-i, ~23 MB).
 
@@ -13,10 +13,10 @@ VS Code e ei folder ta alada window hishebe khulun (`File → Open Folder… →
 ## Ki kore
 
 - Manifest-declared native Kotlin `SmsReceiver` (`SMS_RECEIVED`) SMS receive kore, app background/closed thakleo.
-- Proti SMS-e age strict OTP parser chale. OTP na thakle ba SMS OTP-related na hole kichui kore na.
-- SMS ashar por bridge-ke `POST /api/mobile/heartbeat` diye jiggesh kore bridge oi profile-er jonno OTP wait korche kina ar purpose (`login` / `payment`) ki.
-- Wait na thakle, purpose na mille ba duplicate SMS hole phone kichui pathay na.
-- Match korle `POST /api/mobile/otp` diye code bridge-e pathay; bridge `submitOtp(...)` kore login/payment OTP field fill kore.
+- Proti SMS-e age strict OTP parser chale. OTP na thakle ba SMS OTP-related na hole kichui kore na. Sender/route detection `phone_sms_provider` ar `visa_automation` er niyom follow kore: wallet sender/shortcode age, tarpor IVAC login; unsupported sender ba unrecognized purpose kokhono forward hoy na (pending OTP thakleo na). Tap sender only `tap`/`tapbd`/`trustaxiata`; `dutchbangla`/`dbbl` channel `rocket`.
+- SMS ashar por bridge-ke `POST /api/mobile/heartbeat` diye jiggesh kore bridge oi profile-er jonno OTP wait korche kina, purpose (`login` / `payment`) ki ar payment wallet channel (`bkash`/`rocket`/`nagad`/`upay`/`tap`/`surecash`) ki.
+- Wait na thakle, purpose/channel na mille ba duplicate SMS hole phone kichui pathay na.
+- Match korle `POST /api/mobile/otp` diye code, purpose ar channel bridge-e pathay; bridge pending request-er sathe purpose/channel miliye `submitOtp(...)` kore login/payment OTP field fill kore.
 - OTP code phone-er log/preferences-e **kothao save hoy na**; activity log-e shudhu success/failure status text thake.
 
 ## Pairing
@@ -54,7 +54,7 @@ APK output (per-phone CPU architecture, tai size kom):
 
 `--split-per-abi` na diye universal `flutter build apk --release` korle sob CPU architecture ek APK-te jome ~62 MB hoy; tai release-er jonno split build-i use korun. Split korleo QR scanner-er ML Kit model bundled thake (fully offline scan), kono feature kom hoy na.
 
-Notun build publish korte: GitHub-e notun release (jemon `v1.0.2`) koro ar `lafanga-auto-otp.apk` + `lafanga-auto-otp-armeabi-v7a.apk` asset upload koro; popup-er `releases/latest/download/...` link automatically notun release-e jabe.
+Notun build publish korte: GitHub-e notun release (jemon `v1.0.3`) koro ar `lafanga-auto-otp.apk` + `lafanga-auto-otp-armeabi-v7a.apk` asset upload koro; popup-er `releases/latest/download/...` link automatically notun release-e jabe.
 
 Release build default-e debug signing key use kore so install kora jay; store-e publish korar age nijer keystore configure korun.
 

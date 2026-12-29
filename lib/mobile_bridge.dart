@@ -238,6 +238,7 @@ class ConnectionResult {
     required this.ok,
     required this.httpCode,
     required this.pendingPurpose,
+    required this.pendingChannel,
     required this.runActive,
     required this.error,
   });
@@ -245,6 +246,7 @@ class ConnectionResult {
   final bool ok;
   final int httpCode;
   final String? pendingPurpose;
+  final String? pendingChannel;
   final bool runActive;
   final String? error;
 
@@ -254,15 +256,18 @@ class ConnectionResult {
         ok: false,
         httpCode: 0,
         pendingPurpose: null,
+        pendingChannel: null,
         runActive: false,
         error: 'No response from the app.',
       );
     }
     final purpose = '${map['pendingPurpose'] ?? ''}';
+    final channel = '${map['pendingChannel'] ?? ''}';
     return ConnectionResult(
       ok: map['ok'] == true,
       httpCode: (map['httpCode'] as num?)?.toInt() ?? 0,
       pendingPurpose: purpose.isEmpty ? null : purpose,
+      pendingChannel: channel.isEmpty ? null : channel,
       runActive: map['runActive'] == true,
       error: (map['error'] as String?)?.trim().isEmpty == true
           ? null

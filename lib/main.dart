@@ -752,13 +752,34 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
+  String? _walletLabel(String? channel) {
+    switch (channel) {
+      case 'bkash':
+        return 'bKash';
+      case 'rocket':
+        return 'Rocket';
+      case 'nagad':
+        return 'Nagad';
+      case 'upay':
+        return 'Upay';
+      case 'tap':
+        return 'Tap';
+      case 'surecash':
+        return 'SureCash';
+      default:
+        return null;
+    }
+  }
+
   Widget _buildConnectionBanner(ConnectionResult result) {
     final ok = result.ok;
     final color = ok ? _green : _rose;
     String message;
     if (ok) {
       if (result.pendingPurpose == 'payment') {
-        message = 'Bridge reachable  ·  waiting for Payment OTP now';
+        final wallet = _walletLabel(result.pendingChannel);
+        message =
+            'Bridge reachable  ·  waiting for ${wallet == null ? 'Payment' : '$wallet Payment'} OTP now';
       } else if (result.pendingPurpose == 'login') {
         message = 'Bridge reachable  ·  waiting for Login OTP now';
       } else if (result.runActive) {

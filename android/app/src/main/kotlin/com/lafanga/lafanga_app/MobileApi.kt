@@ -9,6 +9,7 @@ data class HeartbeatResult(
     val ok: Boolean,
     val httpCode: Int,
     val pendingPurpose: String?,
+    val pendingChannel: String?,
     val runActive: Boolean,
     val error: String?,
 )
@@ -32,7 +33,7 @@ object MobileApi {
 
     fun heartbeat(config: MobileConfig): HeartbeatResult {
         if (!config.paired) {
-            return HeartbeatResult(false, 0, null, false, "Phone is not paired")
+            return HeartbeatResult(false, 0, null, null, false, "Phone is not paired")
         }
         val response = request(
             url = "${config.serverUrl}/api/mobile/heartbeat",
@@ -47,6 +48,7 @@ object MobileApi {
                 false,
                 response.code,
                 null,
+                null,
                 false,
                 responseError(response),
             )
@@ -58,11 +60,12 @@ object MobileApi {
                 ok = json.optBoolean("ok", true),
                 httpCode = response.code,
                 pendingPurpose = pending?.optString("purpose")?.takeIf { it.isNotBlank() },
+                pendingChannel = pending?.optString("channel")?.takeIf { it.isNotBlank() },
                 runActive = json.optBoolean("runActive", false),
                 error = null,
             )
         } catch (_: Exception) {
-            HeartbeatResult(false, response.code, null, false, "Invalid response from bridge")
+            HeartbeatResult(false, response.code, null, null, false, "Invalid response from bridge")
         }
     }
 
@@ -70,6 +73,7 @@ object MobileApi {
         config: MobileConfig,
         code: String,
         purpose: String?,
+        channel: String?,
     ): OtpDeliveryResult {
         if (!config.paired) {
             return OtpDeliveryResult(false, 0, null, "Phone is not paired")
@@ -79,6 +83,7 @@ object MobileApi {
             put("source", "sms")
             put("receivedAt", System.currentTimeMillis())
             if (!purpose.isNullOrBlank()) put("purpose", purpose)
+            if (!channel.isNullOrBlank()) put("channel", channel)
         }
         val response = request(
             url = "${config.serverUrl}/api/mobile/otp",
