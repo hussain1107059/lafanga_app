@@ -34,7 +34,7 @@ VS Code e ei folder ta alada window hishebe khulun (`File → Open Folder… →
 Pairing link format: `lafanga://pair?url=http://<PC-LAN-IP>:4791&token=<oneTimeToken>&profileId=<profileId>`.
 Token one-time; phone eta `POST /api/mobile/pair` diye persistent device token-e exchange kore. Persistent token shudhu phone-er native `SharedPreferences`-e thake; UI/Dart layer-e kokhono pathano hoy na. Bridge-e token-er SHA-256 hash `.data/mobile-devices.json`-e save hoy.
 
-Phone theke pair remove: app-er **Disconnect** local key muche dey; extension popup-er device list theke **Remove** / **Remove all phones** bridge-e token revoke kore.
+Phone theke pair remove: app-er **Disconnect** local key muche dey ar bridge reachable thakle phone-ta bridge theke-o unpair kore dey; extension popup-er device list theke **Remove** / **Remove all phones** bridge-e token revoke kore.
 
 ## Build
 
@@ -54,7 +54,7 @@ APK output (per-phone CPU architecture, tai size kom):
 
 `--split-per-abi` na diye universal `flutter build apk --release` korle sob CPU architecture ek APK-te jome ~62 MB hoy; tai release-er jonno split build-i use korun. Split korleo QR scanner-er ML Kit model bundled thake (fully offline scan), kono feature kom hoy na.
 
-Notun build publish korte: GitHub-e notun release (jemon `v1.0.3`) koro ar `lafanga-auto-otp.apk` + `lafanga-auto-otp-armeabi-v7a.apk` asset upload koro; popup-er `releases/latest/download/...` link automatically notun release-e jabe.
+Notun build publish korte: GitHub-e notun release (jemon `v1.0.4`) koro ar `lafanga-auto-otp.apk` + `lafanga-auto-otp-armeabi-v7a.apk` asset upload koro; popup-er `releases/latest/download/...` link automatically notun release-e jabe.
 
 Release build default-e debug signing key use kore so install kora jay; store-e publish korar age nijer keystore configure korun.
 

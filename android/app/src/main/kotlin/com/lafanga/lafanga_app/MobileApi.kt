@@ -69,6 +69,16 @@ object MobileApi {
         }
     }
 
+    fun unpair(config: MobileConfig): Boolean {
+        if (!config.paired) return true
+        val response = request(
+            url = "${config.serverUrl}/api/mobile/unpair",
+            token = config.deviceToken,
+            payload = "{}",
+        )
+        return response.code in 200..299 || response.code == 401
+    }
+
     fun sendOtp(
         config: MobileConfig,
         code: String,

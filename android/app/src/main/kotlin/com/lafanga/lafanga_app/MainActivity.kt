@@ -101,8 +101,23 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "disconnect" -> {
-                    MobileOtpStore.disconnect(this)
-                    result.success(buildState())
+                    val config = MobileOtpStore.config(this)
+                    runInBackground(
+                        onError = {
+                            MobileOtpStore.disconnect(this)
+                            result.success(buildState())
+                        },
+                    ) {
+                        if (config.paired) {
+                            try {
+                                MobileApi.unpair(config)
+                            } catch (_: Exception) {
+                                // Best effort: local disconnect still proceeds offline.
+                            }
+                        }
+                        MobileOtpStore.disconnect(this)
+                        mainHandler.post { result.success(buildState()) }
+                    }
                 }
                 "setEnabled" -> {
                     val enabled = call.argument<Boolean>("enabled") ?: true

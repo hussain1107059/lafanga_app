@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:lafanga_app/main.dart';
 import 'package:lafanga_app/mobile_bridge.dart';
+import 'package:lafanga_app/scanner_page.dart';
 
 void main() {
   test('MobileState parses native state without exposing a token', () {
@@ -41,6 +42,22 @@ void main() {
     });
     expect(result.pendingPurpose, 'payment');
     expect(result.pendingChannel, 'bkash');
+  });
+
+  test('Scanner accepts only Lafanga pairing QR links', () {
+    const link =
+        'lafanga://pair?url=http%3A%2F%2F192.168.0.10%3A4791&token=abc1234567&profileId=p-1';
+    expect(isLafangaPairingLink(link), isTrue);
+    expect(isLafangaPairingLink('  $link\n'), isTrue);
+    expect(
+      isLafangaPairingLink(
+        'lafanga%3A%2F%2Fpair%3Furl%3Dhttp%253A%252F%252F192.168.0.10%253A4791%26token%3Dabc1234567',
+      ),
+      isTrue,
+    );
+    expect(isLafangaPairingLink('https://example.com'), isFalse);
+    expect(isLafangaPairingLink('lafanga://other'), isFalse);
+    expect(normalizeScannedPairingLink('  $link\n'), link);
   });
 
   testWidgets('Home screen renders the pairing UI', (tester) async {
