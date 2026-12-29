@@ -102,6 +102,7 @@ lafanga_app/
 ## Troubleshooting
 
 - **Extension/bridge theke phone remove korar por Scan QR option ashe na**: app-ta bridge-er sathe check kore; extension theke remove kora phone er token 401 pele app nijei local stale pairing muche **Scan QR code** option abar dey (app khule/resume korlei auto check hoy). Tarpor extension theke **Pair phone** cheye notun QR scan korun.
+- **App theke Test connection click korle extension-e visual**: phone theke manual test heartbeat gele extension popup-er phone row-e **test OK** badge/pulse ar niche **Connection test OK: <phone> - just now** line dekhay, sathe ekbar toast ashe. Shudhu bridge reachability test; kono OTP code dekhay na.
 - **QR scan hoy na**: camera permission check korun; manual paste option ache (extension-er "Copy pairing link" button theke copy kore paste korun).
 - **Pairing failed / 401**: QR 5 minute-e expire hoy ba agei use hoy geche — extension theke abar **Pair phone** chele notun QR nin.
 - **Bridge unreachable**: phone ar PC same WiFi-e ache kina, PC-r LAN IP `http://<IP>:4791/health` phone browser-e khule dekhun, Windows Firewall-e TCP 4791 private network allow ache kina dekhte paren.

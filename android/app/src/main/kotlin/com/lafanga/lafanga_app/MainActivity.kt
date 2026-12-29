@@ -72,6 +72,7 @@ class MainActivity : FlutterActivity() {
                     }
                 }
                 "testConnection" -> {
+                    val manual = call.argument<Boolean>("manual") ?: false
                     runInBackground(
                         onError = { message ->
                             result.success(
@@ -87,7 +88,7 @@ class MainActivity : FlutterActivity() {
                         },
                     ) {
                         val config = MobileOtpStore.config(this)
-                        val heartbeat = MobileApi.heartbeat(config)
+                        val heartbeat = MobileApi.heartbeat(config, test = manual)
                         result.success(
                             mapOf(
                                 "ok" to heartbeat.ok,

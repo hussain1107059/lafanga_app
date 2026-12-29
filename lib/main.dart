@@ -391,7 +391,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _testConnection({bool silent = false}) async {
     if (_testing) return;
     setState(() => _testing = true);
-    final result = await MobileOtpBridge.testConnection();
+    final result = await MobileOtpBridge.testConnection(manual: !silent);
     if (!mounted) return;
     if (result.httpCode == 401) {
       final next = await MobileOtpBridge.disconnect();

@@ -31,7 +31,7 @@ object MobileApi {
         val error: String?,
     )
 
-    fun heartbeat(config: MobileConfig): HeartbeatResult {
+    fun heartbeat(config: MobileConfig, test: Boolean = false): HeartbeatResult {
         if (!config.paired) {
             return HeartbeatResult(false, 0, null, null, false, "Phone is not paired")
         }
@@ -41,6 +41,7 @@ object MobileApi {
             payload = JSONObject().apply {
                 put("deviceName", config.deviceName)
                 put("platform", "android")
+                if (test) put("test", true)
             }.toString(),
         )
         if (response.code !in 200..299) {

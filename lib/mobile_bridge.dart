@@ -38,9 +38,10 @@ class MobileOtpBridge {
     return PairOutcome.fromMap(raw);
   }
 
-  static Future<ConnectionResult> testConnection() async {
+  static Future<ConnectionResult> testConnection({bool manual = false}) async {
     final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
       'testConnection',
+      {'manual': manual},
     );
     return ConnectionResult.fromMap(raw);
   }
