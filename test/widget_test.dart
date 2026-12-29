@@ -1,0 +1,43 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lafanga_app/main.dart';
+import 'package:lafanga_app/mobile_bridge.dart';
+
+void main() {
+  test('MobileState parses native state without exposing a token', () {
+    final state = MobileState.fromMap({
+      'paired': true,
+      'enabled': true,
+      'serverUrl': 'http://192.168.0.10:4791',
+      'profileId': 'p-profile',
+      'deviceId': 'phone-1',
+      'deviceName': 'Pixel',
+      'smsPermission': true,
+      'notificationPermission': false,
+      'logs': [
+        {
+          'at': '2026-12-29T10:00:00.000Z',
+          'ok': true,
+          'text': 'Login OTP delivered to bridge',
+        },
+      ],
+    });
+    expect(state.paired, isTrue);
+    expect(state.enabled, isTrue);
+    expect(state.serverUrl, 'http://192.168.0.10:4791');
+    expect(state.deviceName, 'Pixel');
+    expect(state.smsPermission, isTrue);
+    expect(state.notificationPermission, isFalse);
+    expect(state.logs, hasLength(1));
+    expect(state.logs.first.ok, isTrue);
+  });
+
+  testWidgets('Home screen renders the pairing UI', (tester) async {
+    await tester.pumpWidget(const LafangaApp());
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Lafanga Auto OTP'), findsWidgets);
+    expect(find.text('Scan QR code'), findsOneWidget);
+    expect(find.text('Pair this phone'), findsOneWidget);
+    expect(find.text('Receive SMS'), findsOneWidget);
+  });
+}

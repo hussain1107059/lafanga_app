@@ -1,0 +1,95 @@
+# Lafanga Auto OTP (Android app)
+
+Alada Flutter project — phone-er SMS theke **IVAC login OTP** ar **bKash / Nagad / Rocket / Upay / Tap / DBBL payment OTP** automatically apnar PC-r Lafanga bridge-e pathay.
+
+Ei repo ta Lafanga extension/bridge project theke **sompurno alada**. Extension/bridge repo-te pairing QR, LAN OTP listener (port `4791`) ar auto-submit support ache; ei app ta shudhu phone-er dike SMS dhore bridge-e pathay.
+
+## Ki kore
+
+- Manifest-declared native Kotlin `SmsReceiver` (`SMS_RECEIVED`) SMS receive kore, app background/closed thakleo.
+- Proti SMS-e age strict OTP parser chale. OTP na thakle ba SMS OTP-related na hole kichui kore na.
+- SMS ashar por bridge-ke `POST /api/mobile/heartbeat` diye jiggesh kore bridge oi profile-er jonno OTP wait korche kina ar purpose (`login` / `payment`) ki.
+- Wait na thakle, purpose na mille ba duplicate SMS hole phone kichui pathay na.
+- Match korle `POST /api/mobile/otp` diye code bridge-e pathay; bridge `submitOtp(...)` kore login/payment OTP field fill kore.
+- OTP code phone-er log/preferences-e **kothao save hoy na**; activity log-e shudhu success/failure status text thake.
+
+## Pairing
+
+1. PC-te Lafanga bridge chalu thakbe ar phone+PC **same WiFi**-te thakbe.
+2. Chrome extension popup → **Live** tab → **Mobile Auto OTP** → **Pair phone**. 5-minute-er one-time QR + pairing link dekhay.
+3. Phone app khulun → **Scan QR code** (ba pairing link paste korun) → **Pair phone**.
+4. SMS permission allow korun. Notification permission optional (delivery alert-er jonno).
+5. App **PAIRED** dekhale `Test connection` chele bridge reachable kina dekhte paren.
+6. Windows Firewall prompt ashle **Private networks**-e allow korun. Manual rule (admin PowerShell):
+   ```powershell
+   New-NetFirewallRule -DisplayName "Lafanga Mobile OTP" -Direction Inbound -Protocol TCP -LocalPort 4791 -Profile Private -Action Allow
+   ```
+
+Pairing link format: `lafanga://pair?url=http://<PC-LAN-IP>:4791&token=<oneTimeToken>&profileId=<profileId>`.
+Token one-time; phone eta `POST /api/mobile/pair` diye persistent device token-e exchange kore. Persistent token shudhu phone-er native `SharedPreferences`-e thake; UI/Dart layer-e kokhono pathano hoy na. Bridge-e token-er SHA-256 hash `.data/mobile-devices.json`-e save hoy.
+
+Phone theke pair remove: app-er **Disconnect** local key muche dey; extension popup-er device list theke **Remove** / **Remove all phones** bridge-e token revoke kore.
+
+## Build
+
+Requirements: Flutter 3.44+ (Dart 3.12+), Android SDK 36, Java 17.
+
+```powershell
+flutter pub get
+flutter analyze
+flutter test
+flutter build apk --release
+```
+
+APK output: `build/app/outputs/flutter-apk/app-release.apk` (repo-te ready APK `dist/lafanga-auto-otp.apk` hishebeo rakha ache).
+
+Release build default-e debug signing key use kore so install kora jay; store-e publish korar age nijer keystore configure korun.
+
+> Note: `android/gradle.properties`-e `kotlin.incremental=false` deya ache. Windows-e project folder ar Pub cache alada drive/root-e thakle Kotlin 2.3 incremental cache `different roots` error dey; eta bondho korle build thik chole.
+
+## Project structure
+
+```text
+lafanga_app/
+├─ lib/
+│  ├─ main.dart            # Flutter UI (pairing, permissions, status, activity)
+│  ├─ mobile_bridge.dart   # MethodChannel wrapper + state models
+│  └─ scanner_page.dart    # mobile_scanner QR scanner
+├─ android/app/src/main/
+│  ├─ AndroidManifest.xml  # permissions, SMS receiver, lafanga:// deep link, cleartext LAN
+│  └─ kotlin/com/lafanga/lafanga_app/
+│     ├─ MainActivity.kt   # MethodChannel, deep link, pairing, permissions
+│     ├─ SmsReceiver.kt    # background SMS receiver + heartbeat/forward logic
+│     ├─ OtpParser.kt      # strict OTP extraction + login/payment purpose detection
+│     ├─ MobileApi.kt      # HttpURLConnection client (pair/heartbeat/otp)
+│     ├─ MobileOtpStore.kt # SharedPreferences + non-secret activity log
+│     └─ OtpNotification.kt# native status notifications
+├─ test/widget_test.dart
+└─ pubspec.yaml
+```
+
+## Android permissions
+
+| Permission | Keno |
+|---|---|
+| `RECEIVE_SMS` | Incoming OTP SMS catch korte |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | Local bridge-e LAN HTTP call |
+| `POST_NOTIFICATIONS` | Delivery/error status notification (optional) |
+| `CAMERA` | Pairing QR scan (optional — manual paste fallback ache) |
+
+`android:usesCleartextTraffic="true"` deya ache karon bridge LAN HTTP (`http://192.168.x.x:4791`) use kore.
+
+## Security notes
+
+- OTP code kothao log, notification, history ba SharedPreferences-e save hoy na.
+- Persisted data shudhu: bridge URL, profileId, deviceId, device token (phone-only), device name, enabled flag, non-secret activity log, ar duplicate-SMS-er SHA-256 fingerprint (code/body nei, sirf timestamp+sender+code-length hash).
+- Bridge URL `http://` LAN-e; public WiFi-te pair/use korben na. Bridge-er main control API (`4789`) loopback-only thake; phone shudhu dedicated mobile OTP port (`4791`) use kore.
+- Extension theke phone remove korle phone-er token sathe sathe invalid hoy.
+
+## Troubleshooting
+
+- **QR scan hoy na**: camera permission check korun; manual paste option ache (extension-er "Copy pairing link" button theke copy kore paste korun).
+- **Pairing failed / 401**: QR 5 minute-e expire hoy ba agei use hoy geche — extension theke abar **Pair phone** chele notun QR nin.
+- **Bridge unreachable**: phone ar PC same WiFi-e ache kina, PC-r LAN IP `http://<IP>:4791/health` phone browser-e khule dekhun, Windows Firewall-e TCP 4791 private network allow ache kina dekhte paren.
+- **OTP auto submit hocche na**: popup-e device **online** ache kina, phone-e SMS permission granted kina, ar bridge oi somoy OTP wait korche kina dekhe activity log dekhabe. Manual OTP box shob somoy fallback hishebe ache.
+- **PC-r IP/port badle**: abar pair korte hobe (bridge URL phone-e save thake).

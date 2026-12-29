@@ -1,0 +1,272 @@
+import 'package:flutter/services.dart';
+
+/// Native bridge for the SMS receiver and pairing state. The device token stays
+/// inside native SharedPreferences and is never passed to the Flutter UI.
+class MobileOtpBridge {
+  static const MethodChannel _channel = MethodChannel(
+    'com.lafanga.lafanga_app/mobile_otp',
+  );
+
+  static void setMethodCallHandler(
+    Future<Object?> Function(MethodCall call)? handler,
+  ) {
+    _channel.setMethodCallHandler(handler);
+  }
+
+  static Future<MobileState> getState() async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>('getState');
+    return MobileState.fromMap(raw);
+  }
+
+  static Future<String?> takePendingLink() =>
+      _channel.invokeMethod<String>('getPendingLink');
+
+  static Future<PairingPreview> previewLink(String link) async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'previewPairingLink',
+      {'link': link},
+    );
+    return PairingPreview.fromMap(raw);
+  }
+
+  static Future<PairOutcome> pair(String link, {String? deviceName}) async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>('pair', {
+      'link': link,
+      if (deviceName != null && deviceName.trim().isNotEmpty)
+        'deviceName': deviceName.trim(),
+    });
+    return PairOutcome.fromMap(raw);
+  }
+
+  static Future<ConnectionResult> testConnection() async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'testConnection',
+    );
+    return ConnectionResult.fromMap(raw);
+  }
+
+  static Future<MobileState> disconnect() async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>('disconnect');
+    return MobileState.fromMap(raw);
+  }
+
+  static Future<MobileState> setEnabled(bool enabled) async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'setEnabled',
+      {'enabled': enabled},
+    );
+    return MobileState.fromMap(raw);
+  }
+
+  static Future<MobileState> setDeviceName(String name) async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'setDeviceName',
+      {'name': name},
+    );
+    return MobileState.fromMap(raw);
+  }
+
+  static Future<MobileState> requestPermissions() async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'requestPermissions',
+    );
+    return MobileState.fromMap(raw);
+  }
+
+  static Future<void> openSettings() =>
+      _channel.invokeMethod<void>('openSettings');
+
+  static Future<MobileState> clearLogs() async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>('clearLogs');
+    return MobileState.fromMap(raw);
+  }
+}
+
+class ActivityLog {
+  const ActivityLog({required this.at, required this.ok, required this.text});
+
+  final DateTime? at;
+  final bool ok;
+  final String text;
+
+  factory ActivityLog.fromMap(Map<Object?, Object?> map) {
+    return ActivityLog(
+      at: DateTime.tryParse('${map['at'] ?? ''}')?.toLocal(),
+      ok: map['ok'] == true,
+      text: '${map['text'] ?? ''}',
+    );
+  }
+}
+
+class MobileState {
+  const MobileState({
+    required this.paired,
+    required this.enabled,
+    required this.serverUrl,
+    required this.profileId,
+    required this.deviceId,
+    required this.deviceName,
+    required this.smsPermission,
+    required this.notificationPermission,
+    required this.logs,
+  });
+
+  static const empty = MobileState(
+    paired: false,
+    enabled: false,
+    serverUrl: '',
+    profileId: '',
+    deviceId: '',
+    deviceName: '',
+    smsPermission: false,
+    notificationPermission: false,
+    logs: [],
+  );
+
+  final bool paired;
+  final bool enabled;
+  final String serverUrl;
+  final String profileId;
+  final String deviceId;
+  final String deviceName;
+  final bool smsPermission;
+  final bool notificationPermission;
+  final List<ActivityLog> logs;
+
+  factory MobileState.fromMap(Map<Object?, Object?>? map) {
+    if (map == null) return empty;
+    final rawLogs = map['logs'];
+    final logs = <ActivityLog>[];
+    if (rawLogs is List) {
+      for (final item in rawLogs) {
+        if (item is Map<Object?, Object?>) {
+          logs.add(ActivityLog.fromMap(item));
+        } else if (item is Map) {
+          logs.add(ActivityLog.fromMap(Map<Object?, Object?>.from(item)));
+        }
+      }
+    }
+    return MobileState(
+      paired: map['paired'] == true,
+      enabled: map['enabled'] == true,
+      serverUrl: '${map['serverUrl'] ?? ''}',
+      profileId: '${map['profileId'] ?? ''}',
+      deviceId: '${map['deviceId'] ?? ''}',
+      deviceName: '${map['deviceName'] ?? ''}',
+      smsPermission: map['smsPermission'] == true,
+      notificationPermission: map['notificationPermission'] == true,
+      logs: logs,
+    );
+  }
+}
+
+class PairingPreview {
+  const PairingPreview({
+    required this.ok,
+    required this.serverUrl,
+    required this.profileId,
+    required this.tokenLength,
+    required this.error,
+  });
+
+  final bool ok;
+  final String serverUrl;
+  final String profileId;
+  final int tokenLength;
+  final String error;
+
+  factory PairingPreview.fromMap(Map<Object?, Object?>? map) {
+    if (map == null) {
+      return const PairingPreview(
+        ok: false,
+        serverUrl: '',
+        profileId: '',
+        tokenLength: 0,
+        error: 'Invalid pairing link.',
+      );
+    }
+    return PairingPreview(
+      ok: map['ok'] == true,
+      serverUrl: '${map['serverUrl'] ?? ''}',
+      profileId: '${map['profileId'] ?? ''}',
+      tokenLength: (map['tokenLength'] as num?)?.toInt() ?? 0,
+      error: '${map['error'] ?? ''}',
+    );
+  }
+}
+
+class PairOutcome {
+  const PairOutcome({
+    required this.ok,
+    required this.error,
+    required this.state,
+    required this.connected,
+    required this.bridgeError,
+  });
+
+  final bool ok;
+  final String error;
+  final MobileState? state;
+  final bool connected;
+  final String bridgeError;
+
+  factory PairOutcome.fromMap(Map<Object?, Object?>? map) {
+    if (map == null) {
+      return const PairOutcome(
+        ok: false,
+        error: 'Pairing failed.',
+        state: null,
+        connected: false,
+        bridgeError: '',
+      );
+    }
+    final rawState = map['state'];
+    return PairOutcome(
+      ok: map['ok'] == true,
+      error: '${map['error'] ?? ''}',
+      state: rawState is Map
+          ? MobileState.fromMap(Map<Object?, Object?>.from(rawState))
+          : null,
+      connected: map['connected'] == true,
+      bridgeError: '${map['bridgeError'] ?? ''}',
+    );
+  }
+}
+
+class ConnectionResult {
+  const ConnectionResult({
+    required this.ok,
+    required this.httpCode,
+    required this.pendingPurpose,
+    required this.runActive,
+    required this.error,
+  });
+
+  final bool ok;
+  final int httpCode;
+  final String? pendingPurpose;
+  final bool runActive;
+  final String? error;
+
+  factory ConnectionResult.fromMap(Map<Object?, Object?>? map) {
+    if (map == null) {
+      return const ConnectionResult(
+        ok: false,
+        httpCode: 0,
+        pendingPurpose: null,
+        runActive: false,
+        error: 'No response from the app.',
+      );
+    }
+    final purpose = '${map['pendingPurpose'] ?? ''}';
+    return ConnectionResult(
+      ok: map['ok'] == true,
+      httpCode: (map['httpCode'] as num?)?.toInt() ?? 0,
+      pendingPurpose: purpose.isEmpty ? null : purpose,
+      runActive: map['runActive'] == true,
+      error: (map['error'] as String?)?.trim().isEmpty == true
+          ? null
+          : map['error'] as String?,
+    );
+  }
+}
