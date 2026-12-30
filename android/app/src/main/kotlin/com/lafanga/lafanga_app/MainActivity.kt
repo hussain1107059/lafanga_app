@@ -67,14 +67,27 @@ class MainActivity : FlutterActivity() {
                     result.success(previewLink(link))
                 }
                 "pair" -> {
-                    val link = call.argument<String>("link").orEmpty()
-                    val deviceName = call.argument<String>("deviceName").orEmpty()
-                    runInBackground(
-                        onError = { message ->
-                            result.success(mapOf("ok" to false, "error" to message))
-                        },
-                    ) {
-                        result.success(pairWithLink(link, deviceName))
+                    if (!hasLocalNetworkPermission()) {
+                        requestPermissions(
+                            arrayOf(ACCESS_LOCAL_NETWORK_PERMISSION),
+                            requestCodePermissions,
+                        )
+                        result.success(
+                            mapOf(
+                                "ok" to false,
+                                "error" to "Allow Local network access, then scan the QR code again.",
+                            ),
+                        )
+                    } else {
+                        val link = call.argument<String>("link").orEmpty()
+                        val deviceName = call.argument<String>("deviceName").orEmpty()
+                        runInBackground(
+                            onError = { message ->
+                                result.success(mapOf("ok" to false, "error" to message))
+                            },
+                        ) {
+                            result.success(pairWithLink(link, deviceName))
+                        }
                     }
                 }
                 "testConnection" -> {
@@ -167,6 +180,9 @@ class MainActivity : FlutterActivity() {
                     ) {
                         needed.add(Manifest.permission.POST_NOTIFICATIONS)
                     }
+                    if (Build.VERSION.SDK_INT >= 37 && !hasLocalNetworkPermission()) {
+                        needed.add(ACCESS_LOCAL_NETWORK_PERMISSION)
+                    }
                     if (needed.isNotEmpty()) {
                         requestPermissions(needed.toTypedArray(), requestCodePermissions)
                     }
@@ -234,9 +250,20 @@ class MainActivity : FlutterActivity() {
         checkSelfPermission(Manifest.permission.RECEIVE_SMS) ==
             PackageManager.PERMISSION_GRANTED
 
+    companion object {
+        private const val ACCESS_LOCAL_NETWORK_PERMISSION =
+            "android.permission.ACCESS_LOCAL_NETWORK"
+    }
+
     private fun hasNotificationPermission(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
         return checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+            PackageManager.PERMISSION_GRANTED
+    }
+
+    private fun hasLocalNetworkPermission(): Boolean {
+        if (Build.VERSION.SDK_INT < 37) return true
+        return checkSelfPermission(ACCESS_LOCAL_NETWORK_PERMISSION) ==
             PackageManager.PERMISSION_GRANTED
     }
 
@@ -254,6 +281,7 @@ class MainActivity : FlutterActivity() {
             "networkType" to net.networkType,
             "smsPermission" to hasSmsPermission(),
             "notificationPermission" to hasNotificationPermission(),
+            "localNetworkPermission" to hasLocalNetworkPermission(),
             "logs" to MobileOtpStore.getLogs(this),
             "otpTrace" to OtpTrace.snapshot(),
         )
@@ -405,7 +433,14 @@ class MainActivity : FlutterActivity() {
         }
         if (detail != null) return detail
         return when (code) {
-            0 -> "Could not reach the bridge. Check WiFi and the bridge URL."
+            0 -> {
+                val reason = body.trim().replace(Regex("\\s+"), " ").take(180)
+                if (reason.isNotEmpty()) {
+                    "Could not reach the bridge: $reason"
+                } else {
+                    "Could not reach the bridge. Check WiFi and the bridge URL."
+                }
+            }
             401 -> "Pairing code is invalid or expired. Start pairing again in the extension."
             429 -> "Too many attempts. Wait a minute and try again."
             else -> "Pairing failed (HTTP $code)."

@@ -1076,7 +1076,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget _buildPermissionsCard(MobileState state) {
     final smsOk = state.smsPermission;
     final notifOk = state.notificationPermission;
-    final allOk = smsOk && notifOk;
+    final localNetworkOk = state.localNetworkPermission;
+    final allOk = smsOk && notifOk && localNetworkOk;
     return _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1097,6 +1098,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             subtitle: 'Shows delivery and pairing alerts',
             granted: notifOk,
             requiredPermission: false,
+          ),
+          const SizedBox(height: 9),
+          _PermissionRow(
+            icon: Icons.wifi_tethering_rounded,
+            title: 'Local network access',
+            subtitle: 'Required to connect to the PC bridge on Android 17',
+            granted: localNetworkOk,
+            requiredPermission: true,
           ),
           if (!allOk) ...[
             const SizedBox(height: 12),

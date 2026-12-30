@@ -39,7 +39,7 @@ Phone theke pair remove: app-er **Disconnect** local key muche dey ar bridge rea
 
 ## Build
 
-Requirements: Flutter 3.44+ (Dart 3.12+), Android SDK 36, Java 17.
+Requirements: Flutter 3.44+ (Dart 3.12+), Android SDK 37, Java 17.
 
 ```powershell
 flutter pub get
@@ -88,6 +88,7 @@ lafanga_app/
 |---|---|
 | `RECEIVE_SMS` | Incoming OTP SMS catch korte |
 | `INTERNET`, `ACCESS_NETWORK_STATE` | Local bridge-e LAN HTTP call |
+| `ACCESS_LOCAL_NETWORK` | Android 17 (API 37)-te local bridge connection allow korte |
 | `POST_NOTIFICATIONS` | Delivery/error status notification (optional) |
 | `CAMERA` | Pairing QR scan (optional — manual paste fallback ache) |
 
@@ -106,6 +107,6 @@ lafanga_app/
 - **App theke Test connection click korle extension-e visual**: phone theke manual test heartbeat gele extension popup-er phone row-e **test OK** badge/pulse ar niche **Connection test OK: <phone> - just now** line dekhay, sathe ekbar toast ashe. Shudhu bridge reachability test; kono OTP code dekhay na.
 - **QR scan hoy na**: camera permission check korun; manual paste option ache (extension-er "Copy pairing link" button theke copy kore paste korun).
 - **Pairing failed / 401**: QR 5 minute-e expire hoy ba agei use hoy geche — extension theke abar **Pair phone** chele notun QR nin.
-- **Bridge unreachable**: phone ar PC same WiFi-e ache kina, PC-r LAN IP `http://<IP>:4791/health` phone browser-e khule dekhun, Windows Firewall-e TCP 4791 private network allow ache kina dekhte paren.
+- **Bridge unreachable**: phone ar PC same WiFi-e ache kina, PC-r LAN IP `http://<IP>:4791/health` phone browser-e khule dekhun, Windows Firewall-e TCP 4791 private network allow ache kina dekhte paren. Android 17-e app-ke **Local network access** permission din. Health page khulleo app error dile app 1.0.9+ update kore fresh QR scan korun; pairing failure-e actual Android connection error dekhabe.
 - **OTP auto submit hocche na**: popup-e device **online** ache kina, phone-e SMS permission granted kina, ar bridge oi somoy OTP wait korche kina dekhe activity log dekhabe. Manual OTP box shob somoy fallback hishebe ache.
 - **PC-r IP/port badle**: abar pair korte hobe (bridge URL phone-e save thake).

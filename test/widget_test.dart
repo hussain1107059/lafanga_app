@@ -16,6 +16,7 @@ void main() {
       'networkType': 'wifi',
       'smsPermission': true,
       'notificationPermission': false,
+      'localNetworkPermission': true,
       'logs': [
         {
           'at': '2026-12-29T10:00:00.000Z',
@@ -56,6 +57,7 @@ void main() {
     expect(state.networkType, 'wifi');
     expect(state.smsPermission, isTrue);
     expect(state.notificationPermission, isFalse);
+    expect(state.localNetworkPermission, isTrue);
     expect(state.logs, hasLength(1));
     expect(state.logs.first.ok, isTrue);
     expect(state.otpTrace, hasLength(2));

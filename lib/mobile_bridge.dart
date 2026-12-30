@@ -169,6 +169,7 @@ class MobileState {
     required this.networkType,
     required this.smsPermission,
     required this.notificationPermission,
+    required this.localNetworkPermission,
     required this.logs,
     this.otpTrace = const [],
   });
@@ -184,6 +185,7 @@ class MobileState {
     networkType: '',
     smsPermission: false,
     notificationPermission: false,
+    localNetworkPermission: false,
     logs: [],
     otpTrace: [],
   );
@@ -198,6 +200,7 @@ class MobileState {
   final String networkType;
   final bool smsPermission;
   final bool notificationPermission;
+  final bool localNetworkPermission;
   final List<ActivityLog> logs;
   final List<OtpTraceEntry> otpTrace;
 
@@ -238,6 +241,7 @@ class MobileState {
       networkType: '${map['networkType'] ?? ''}',
       smsPermission: map['smsPermission'] == true,
       notificationPermission: map['notificationPermission'] == true,
+      localNetworkPermission: map['localNetworkPermission'] == true,
       logs: logs,
       otpTrace: otpTrace,
     );
