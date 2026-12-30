@@ -90,6 +90,20 @@ void main() {
     expect(result.networkType, 'wifi');
   });
 
+  test('Pairing preview marks relay links without changing the address', () {
+    final preview = PairingPreview.fromMap({
+      'ok': true,
+      'relayMode': true,
+      'serverUrl':
+          'https://relay.example/relay/v1/0123456789abcdef0123456789abcdef',
+      'profileId': 'p-profile',
+      'tokenLength': 32,
+    });
+
+    expect(preview.relayMode, isTrue);
+    expect(preview.serverUrl, contains('/relay/v1/'));
+  });
+
   test('Scanner accepts only Lafanga pairing QR links', () {
     const link =
         'lafanga://pair?url=http%3A%2F%2F192.168.0.10%3A4791&token=abc1234567&profileId=p-1';

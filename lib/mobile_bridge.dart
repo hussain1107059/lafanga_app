@@ -255,6 +255,7 @@ class MobileState {
 class PairingPreview {
   const PairingPreview({
     required this.ok,
+    required this.relayMode,
     required this.serverUrl,
     required this.profileId,
     required this.tokenLength,
@@ -262,6 +263,7 @@ class PairingPreview {
   });
 
   final bool ok;
+  final bool relayMode;
   final String serverUrl;
   final String profileId;
   final int tokenLength;
@@ -271,6 +273,7 @@ class PairingPreview {
     if (map == null) {
       return const PairingPreview(
         ok: false,
+        relayMode: false,
         serverUrl: '',
         profileId: '',
         tokenLength: 0,
@@ -279,6 +282,7 @@ class PairingPreview {
     }
     return PairingPreview(
       ok: map['ok'] == true,
+      relayMode: map['relayMode'] == true,
       serverUrl: '${map['serverUrl'] ?? ''}',
       profileId: '${map['profileId'] ?? ''}',
       tokenLength: (map['tokenLength'] as num?)?.toInt() ?? 0,

@@ -339,6 +339,7 @@ class MainActivity : FlutterActivity() {
             )
         return mapOf(
             "ok" to true,
+            "relayMode" to !parsed["relayKey"].isNullOrBlank(),
             "serverUrl" to parsed["serverUrl"],
             "profileId" to parsed["profileId"],
             "tokenLength" to (parsed["token"]?.length ?: 0),

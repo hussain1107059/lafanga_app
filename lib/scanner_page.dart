@@ -377,13 +377,6 @@ class _ScannerOverlay extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
             border: Border.all(color: const Color(0xFF2DD4BF), width: 3),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x662DD4BF),
-                blurRadius: 24,
-                spreadRadius: 2,
-              ),
-            ],
           ),
         ),
       ),

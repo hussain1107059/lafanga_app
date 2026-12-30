@@ -287,6 +287,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (raw.isEmpty) return '-';
     final uri = Uri.tryParse(raw);
     if (uri != null && uri.host.isNotEmpty) {
+      if (uri.pathSegments.length >= 2 &&
+          uri.pathSegments[0] == 'relay' &&
+          uri.pathSegments[1] == 'v1') {
+        return 'Encrypted relay';
+      }
       return uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
     }
     return raw
@@ -426,8 +431,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   }
 
   Future<void> _presentScannedLink(String link) async {
-    _linkController.text = link;
-    _linkController.selection = TextSelection.collapsed(offset: link.length);
+    _linkController.clear();
     final preview = await MobileOtpBridge.previewLink(link);
     if (!mounted) return;
     setState(() => _preview = preview);
@@ -456,12 +460,21 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'This phone will send login and payment OTP SMS to this PC bridge over local WiFi.',
-              style: TextStyle(color: _muted, fontSize: 13, height: 1.45),
+            Text(
+              preview.relayMode
+                  ? 'This phone will send login and payment OTP SMS to this PC bridge through the encrypted relay.'
+                  : 'This phone will send login and payment OTP SMS to this PC bridge over local WiFi.',
+              style: const TextStyle(
+                color: _muted,
+                fontSize: 13,
+                height: 1.45,
+              ),
             ),
             const SizedBox(height: 14),
-            _InfoLine(label: 'Bridge', value: preview.serverUrl),
+            _InfoLine(
+              label: 'Bridge',
+              value: preview.relayMode ? 'Encrypted relay' : preview.serverUrl,
+            ),
             if (preview.profileId.isNotEmpty) ...[
               const SizedBox(height: 8),
               _InfoLine(label: 'Profile', value: preview.profileId),
@@ -1268,7 +1281,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _InfoLine(label: 'Bridge', value: preview.serverUrl),
+                    _InfoLine(
+                      label: 'Bridge',
+                      value: preview.relayMode
+                          ? 'Encrypted relay'
+                          : preview.serverUrl,
+                    ),
                     if (preview.profileId.isNotEmpty) ...[
                       const SizedBox(height: 5),
                       _InfoLine(label: 'Profile', value: preview.profileId),
