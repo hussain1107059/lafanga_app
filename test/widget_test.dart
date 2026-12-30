@@ -12,6 +12,8 @@ void main() {
       'profileId': 'p-profile',
       'deviceId': 'phone-1',
       'deviceName': 'Pixel',
+      'phoneIp': '192.168.0.57',
+      'networkType': 'wifi',
       'smsPermission': true,
       'notificationPermission': false,
       'logs': [
@@ -26,6 +28,8 @@ void main() {
     expect(state.enabled, isTrue);
     expect(state.serverUrl, 'http://192.168.0.10:4791');
     expect(state.deviceName, 'Pixel');
+    expect(state.phoneIp, '192.168.0.57');
+    expect(state.networkType, 'wifi');
     expect(state.smsPermission, isTrue);
     expect(state.notificationPermission, isFalse);
     expect(state.logs, hasLength(1));
@@ -39,9 +43,15 @@ void main() {
       'pendingPurpose': 'payment',
       'pendingChannel': 'bkash',
       'runActive': true,
+      'serverUrl': 'http://192.168.0.101:4791',
+      'phoneIp': '192.168.0.57',
+      'networkType': 'wifi',
     });
     expect(result.pendingPurpose, 'payment');
     expect(result.pendingChannel, 'bkash');
+    expect(result.serverUrl, 'http://192.168.0.101:4791');
+    expect(result.phoneIp, '192.168.0.57');
+    expect(result.networkType, 'wifi');
   });
 
   test('Scanner accepts only Lafanga pairing QR links', () {

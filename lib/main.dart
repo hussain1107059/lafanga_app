@@ -132,6 +132,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   bool _verifyingPairing = false;
   String _pairError = '';
   ConnectionResult? _connection;
+  Timer? _heartbeatTimer;
+  bool _heartbeatInFlight = false;
 
   final TextEditingController _linkController = TextEditingController();
   Timer? _previewDebounce;
@@ -144,12 +146,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     MobileOtpBridge.setMethodCallHandler(_handleNativeCall);
     _linkController.addListener(_onLinkChanged);
+    _startHeartbeat();
     _refresh();
     _checkPendingLink();
   }
 
   @override
   void dispose() {
+    _stopHeartbeat();
     WidgetsBinding.instance.removeObserver(this);
     MobileOtpBridge.setMethodCallHandler(null);
     _previewDebounce?.cancel();
@@ -161,9 +165,26 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      _startHeartbeat();
       _refresh();
       _checkPendingLink();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _stopHeartbeat();
     }
+  }
+
+  void _startHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = Timer.periodic(
+      const Duration(seconds: 4),
+      (_) => _backgroundHeartbeat(),
+    );
+  }
+
+  void _stopHeartbeat() {
+    _heartbeatTimer?.cancel();
+    _heartbeatTimer = null;
   }
 
   Future<Object?> _handleNativeCall(MethodCall call) async {
@@ -209,27 +230,173 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  String get _effectivePhoneIp =>
+      _connection != null ? _connection!.phoneIp : _state.phoneIp;
+  String get _effectiveNetworkType =>
+      _connection != null ? _connection!.networkType : _state.networkType;
+  String get _effectiveServerUrl {
+    final fromConnection = _connection?.serverUrl.trim() ?? '';
+    return fromConnection.isNotEmpty ? fromConnection : _state.serverUrl.trim();
+  }
+
+  String _networkName(String type) {
+    switch (type) {
+      case 'wifi':
+        return 'WiFi';
+      case 'ethernet':
+        return 'Ethernet';
+      case 'mobile':
+        return 'Mobile data';
+      case 'offline':
+        return 'Offline';
+      default:
+        return '';
+    }
+  }
+
+  String _phoneIpDisplay(String ip, String type) {
+    if (ip.isNotEmpty) {
+      final label = _networkName(type);
+      return label.isEmpty ? ip : '$ip ($label)';
+    }
+    switch (type) {
+      case 'mobile':
+        return 'No WiFi IP (mobile data)';
+      case 'offline':
+        return 'No connection';
+      case 'wifi':
+      case 'ethernet':
+        return '${_networkName(type)} - waiting for IPv4';
+      default:
+        return 'Not available';
+    }
+  }
+
+  String _endpointLabel(String url) {
+    final raw = url.trim();
+    if (raw.isEmpty) return '-';
+    final uri = Uri.tryParse(raw);
+    if (uri != null && uri.host.isNotEmpty) {
+      return uri.hasPort ? '${uri.host}:${uri.port}' : uri.host;
+    }
+    return raw
+        .replaceFirst(RegExp(r'^https?://', caseSensitive: false), '')
+        .replaceAll(RegExp(r'/+$'), '');
+  }
+
+  String? _networkChangeMessage(
+    String beforePhoneIp,
+    String beforeServerUrl,
+    String beforeNetworkType,
+    ConnectionResult result,
+  ) {
+    final afterPhoneIp = result.phoneIp.trim();
+    final afterServerUrl = result.serverUrl.trim();
+    final afterNetworkType = result.networkType.trim();
+    final ipChanged = beforePhoneIp.isNotEmpty && beforePhoneIp != afterPhoneIp;
+    final typeChanged = beforeNetworkType.isNotEmpty &&
+        afterNetworkType.isNotEmpty &&
+        beforeNetworkType != afterNetworkType;
+    final beforeHost = _endpointLabel(beforeServerUrl);
+    final afterHost = _endpointLabel(afterServerUrl);
+    final bridgeChanged = beforeHost.isNotEmpty &&
+        afterHost.isNotEmpty &&
+        beforeHost != afterHost;
+    if (!ipChanged && !typeChanged && !bridgeChanged) return null;
+    final details = <String>[];
+    if (afterPhoneIp.isNotEmpty) {
+      details.add('Phone IP $afterPhoneIp');
+    } else {
+      details.add('Phone: ${_phoneIpDisplay('', afterNetworkType)}');
+    }
+    if (afterHost.isNotEmpty && afterHost != '-') {
+      details.add('PC $afterHost');
+    }
+    final status = result.ok ? 'Connected' : 'Bridge unreachable';
+    return 'Network changed - $status. ${details.join(' - ')}';
+  }
+
+  Future<void> _handlePairingRemoved({bool showMessage = true}) async {
+    final wasPaired = _state.paired;
+    final next = await MobileOtpBridge.disconnect();
+    if (!mounted) return;
+    setState(() {
+      _state = next;
+      _connection = null;
+      _pairError =
+          'Phone pairing was removed on the bridge. Scan a new QR from the extension.';
+    });
+    if (wasPaired) {
+      unawaited(MobileOtpBridge.playTone('disconnected'));
+    }
+    if (showMessage) {
+      _showSnack(_pairError, error: true);
+    }
+  }
+
+  Future<void> _backgroundHeartbeat() async {
+    if (_heartbeatInFlight ||
+        _pairing ||
+        _verifyingPairing ||
+        _testing ||
+        !_state.paired) {
+      return;
+    }
+    _heartbeatInFlight = true;
+    final beforePhoneIp = _effectivePhoneIp;
+    final beforeServerUrl = _effectiveServerUrl;
+    final beforeNetworkType = _effectiveNetworkType;
+    try {
+      final result = await MobileOtpBridge.testConnection();
+      if (!mounted || !_state.paired) return;
+      if (result.httpCode == 401) {
+        await _handlePairingRemoved(showMessage: false);
+        return;
+      }
+      final networkMessage = _networkChangeMessage(
+        beforePhoneIp,
+        beforeServerUrl,
+        beforeNetworkType,
+        result,
+      );
+      setState(() => _connection = result);
+      if (networkMessage != null) {
+        unawaited(MobileOtpBridge.playTone('network'));
+        _showSnack(networkMessage, error: !result.ok);
+      }
+    } catch (_) {
+      // Keep the previous state on transient errors; the next tick retries.
+    } finally {
+      _heartbeatInFlight = false;
+    }
+  }
+
   /// Checks whether the bridge still knows this phone. If the phone was
   /// removed from the extension/bridge, clear the stale local pairing so the
   /// "Scan QR code" option appears again automatically.
   Future<void> _verifyPairedWithBridge() async {
     if (_verifyingPairing || _pairing) return;
     _verifyingPairing = true;
+    final beforePhoneIp = _effectivePhoneIp;
+    final beforeServerUrl = _effectiveServerUrl;
+    final beforeNetworkType = _effectiveNetworkType;
     try {
       final result = await MobileOtpBridge.testConnection();
       if (!mounted) return;
       if (result.httpCode == 401) {
-        final next = await MobileOtpBridge.disconnect();
-        if (!mounted) return;
-        setState(() {
-          _state = next;
-          _connection = null;
-          _pairError =
-              'Phone pairing was removed on the bridge. Scan a new QR from the extension.';
-        });
-        _showSnack(_pairError, error: true);
-      } else if (result.ok) {
+        await _handlePairingRemoved();
+      } else {
+        final networkMessage = _networkChangeMessage(
+          beforePhoneIp,
+          beforeServerUrl,
+          beforeNetworkType,
+          result,
+        );
         setState(() => _connection = result);
+        if (networkMessage != null) {
+          unawaited(MobileOtpBridge.playTone('network'));
+          _showSnack(networkMessage, error: !result.ok);
+        }
       }
     } catch (_) {
       // Bridge may be offline; keep the local pairing until reachable.
@@ -377,6 +544,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _showSnack(_pairError, error: true);
       return;
     }
+    unawaited(MobileOtpBridge.playTone('paired'));
     _showSnack('Phone paired with the Lafanga bridge.');
     if (outcome.connected) {
       await _testConnection(silent: true);
@@ -390,29 +558,31 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
 
   Future<void> _testConnection({bool silent = false}) async {
     if (_testing) return;
+    final beforePhoneIp = _effectivePhoneIp;
+    final beforeServerUrl = _effectiveServerUrl;
+    final beforeNetworkType = _effectiveNetworkType;
     setState(() => _testing = true);
     final result = await MobileOtpBridge.testConnection(manual: !silent);
     if (!mounted) return;
     if (result.httpCode == 401) {
-      final next = await MobileOtpBridge.disconnect();
-      if (!mounted) return;
-      setState(() {
-        _testing = false;
-        _state = next;
-        _connection = null;
-        _pairError =
-            'Phone pairing was removed on the bridge. Scan a new QR from the extension.';
-      });
-      if (!silent) {
-        _showSnack(_pairError, error: true);
-      }
+      if (mounted) setState(() => _testing = false);
+      await _handlePairingRemoved(showMessage: !silent);
       return;
     }
+    final networkMessage = _networkChangeMessage(
+      beforePhoneIp,
+      beforeServerUrl,
+      beforeNetworkType,
+      result,
+    );
     setState(() {
       _testing = false;
       _connection = result;
     });
-    if (!result.ok && !silent) {
+    if (networkMessage != null) {
+      unawaited(MobileOtpBridge.playTone('network'));
+      _showSnack(networkMessage, error: !result.ok);
+    } else if (!result.ok && !silent) {
       _showSnack(
         result.error ?? 'Could not reach the bridge.',
         error: true,
@@ -466,6 +636,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       _connection = null;
       _pairError = '';
     });
+    unawaited(MobileOtpBridge.playTone('disconnected'));
     _showSnack('Phone disconnected from this device.');
   }
 
@@ -704,11 +875,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           ),
           if (paired) ...[
             const SizedBox(height: 12),
-            _InfoLine(label: 'Bridge', value: state.serverUrl),
+            _InfoLine(
+              label: 'Phone IP',
+              value: _phoneIpDisplay(
+                _effectivePhoneIp,
+                _effectiveNetworkType,
+              ),
+            ),
+            const SizedBox(height: 7),
+            _InfoLine(
+              label: 'PC IP',
+              value: _endpointLabel(_effectiveServerUrl),
+            ),
             const SizedBox(height: 7),
             _InfoLine(
               label: 'Profile',
-              value: state.profileId.isEmpty ? '—' : state.profileId,
+              value: state.profileId.isEmpty ? '-' : state.profileId,
             ),
             const SizedBox(height: 12),
             Row(

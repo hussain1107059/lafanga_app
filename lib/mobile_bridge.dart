@@ -81,6 +81,14 @@ class MobileOtpBridge {
     final raw = await _channel.invokeMethod<Map<Object?, Object?>>('clearLogs');
     return MobileState.fromMap(raw);
   }
+
+  static Future<void> playTone(String kind) async {
+    try {
+      await _channel.invokeMethod<void>('playTone', {'kind': kind});
+    } catch (_) {
+      // Sound feedback is optional; ignore channel errors.
+    }
+  }
 }
 
 class ActivityLog {
@@ -107,6 +115,8 @@ class MobileState {
     required this.profileId,
     required this.deviceId,
     required this.deviceName,
+    required this.phoneIp,
+    required this.networkType,
     required this.smsPermission,
     required this.notificationPermission,
     required this.logs,
@@ -119,6 +129,8 @@ class MobileState {
     profileId: '',
     deviceId: '',
     deviceName: '',
+    phoneIp: '',
+    networkType: '',
     smsPermission: false,
     notificationPermission: false,
     logs: [],
@@ -130,6 +142,8 @@ class MobileState {
   final String profileId;
   final String deviceId;
   final String deviceName;
+  final String phoneIp;
+  final String networkType;
   final bool smsPermission;
   final bool notificationPermission;
   final List<ActivityLog> logs;
@@ -154,6 +168,8 @@ class MobileState {
       profileId: '${map['profileId'] ?? ''}',
       deviceId: '${map['deviceId'] ?? ''}',
       deviceName: '${map['deviceName'] ?? ''}',
+      phoneIp: '${map['phoneIp'] ?? ''}',
+      networkType: '${map['networkType'] ?? ''}',
       smsPermission: map['smsPermission'] == true,
       notificationPermission: map['notificationPermission'] == true,
       logs: logs,
@@ -242,6 +258,9 @@ class ConnectionResult {
     required this.pendingChannel,
     required this.runActive,
     required this.error,
+    required this.serverUrl,
+    required this.phoneIp,
+    required this.networkType,
   });
 
   final bool ok;
@@ -250,6 +269,9 @@ class ConnectionResult {
   final String? pendingChannel;
   final bool runActive;
   final String? error;
+  final String serverUrl;
+  final String phoneIp;
+  final String networkType;
 
   factory ConnectionResult.fromMap(Map<Object?, Object?>? map) {
     if (map == null) {
@@ -260,10 +282,16 @@ class ConnectionResult {
         pendingChannel: null,
         runActive: false,
         error: 'No response from the app.',
+        serverUrl: '',
+        phoneIp: '',
+        networkType: '',
       );
     }
     final purpose = '${map['pendingPurpose'] ?? ''}';
     final channel = '${map['pendingChannel'] ?? ''}';
+    final serverUrl = '${map['serverUrl'] ?? ''}'.trim();
+    final phoneIp = '${map['phoneIp'] ?? ''}'.trim();
+    final networkType = '${map['networkType'] ?? ''}'.trim();
     return ConnectionResult(
       ok: map['ok'] == true,
       httpCode: (map['httpCode'] as num?)?.toInt() ?? 0,
@@ -273,6 +301,9 @@ class ConnectionResult {
       error: (map['error'] as String?)?.trim().isEmpty == true
           ? null
           : map['error'] as String?,
+      serverUrl: serverUrl,
+      phoneIp: phoneIp,
+      networkType: networkType,
     );
   }
 }

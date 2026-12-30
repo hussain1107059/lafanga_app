@@ -54,7 +54,7 @@ APK output (per-phone CPU architecture, tai size kom):
 
 `--split-per-abi` na diye universal `flutter build apk --release` korle sob CPU architecture ek APK-te jome ~62 MB hoy; tai release-er jonno split build-i use korun. Split korleo QR scanner-er ML Kit model bundled thake (fully offline scan), kono feature kom hoy na.
 
-Notun build publish korte: GitHub-e notun release (jemon `v1.0.5`) koro ar `lafanga-auto-otp.apk` + `lafanga-auto-otp-armeabi-v7a.apk` asset upload koro; popup-er `releases/latest/download/...` link automatically notun release-e jabe.
+Notun build publish korte: GitHub-e notun release (jemon `v1.0.6`) koro ar `lafanga-auto-otp.apk` + `lafanga-auto-otp-armeabi-v7a.apk` asset upload koro; popup-er `releases/latest/download/...` link automatically notun release-e jabe.
 
 Release build default-e debug signing key use kore so install kora jay; store-e publish korar age nijer keystore configure korun.
 

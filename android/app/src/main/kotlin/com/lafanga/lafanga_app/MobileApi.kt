@@ -12,6 +12,7 @@ data class HeartbeatResult(
     val pendingChannel: String?,
     val runActive: Boolean,
     val error: String?,
+    val serverUrl: String? = null,
 )
 
 data class OtpDeliveryResult(
@@ -64,6 +65,10 @@ object MobileApi {
                 pendingChannel = pending?.optString("channel")?.takeIf { it.isNotBlank() },
                 runActive = json.optBoolean("runActive", false),
                 error = null,
+                serverUrl = json.optString("serverUrl")
+                    .trim()
+                    .trimEnd('/')
+                    .takeIf { it.isNotBlank() },
             )
         } catch (_: Exception) {
             HeartbeatResult(false, response.code, null, null, false, "Invalid response from bridge")

@@ -75,6 +75,8 @@ class MainActivity : FlutterActivity() {
                     val manual = call.argument<Boolean>("manual") ?: false
                     runInBackground(
                         onError = { message ->
+                            val config = MobileOtpStore.config(this)
+                            val net = NetworkHelper.snapshot(this)
                             result.success(
                                 mapOf(
                                     "ok" to false,
@@ -83,23 +85,37 @@ class MainActivity : FlutterActivity() {
                                     "pendingChannel" to null,
                                     "runActive" to false,
                                     "error" to message,
+                                    "serverUrl" to config.serverUrl,
+                                    "phoneIp" to net.ip,
+                                    "networkType" to net.networkType,
                                 ),
                             )
                         },
                     ) {
                         val config = MobileOtpStore.config(this)
                         val heartbeat = MobileApi.heartbeat(config, test = manual)
-                        result.success(
-                            mapOf(
-                                "ok" to heartbeat.ok,
-                                "httpCode" to heartbeat.httpCode,
-                                "pendingPurpose" to heartbeat.pendingPurpose,
-                                "pendingChannel" to heartbeat.pendingChannel,
-                                "runActive" to heartbeat.runActive,
-                                "error" to heartbeat.error,
-                            ),
-                        )
+                        val net = NetworkHelper.snapshot(this)
+                        mainHandler.post {
+                            result.success(
+                                mapOf(
+                                    "ok" to heartbeat.ok,
+                                    "httpCode" to heartbeat.httpCode,
+                                    "pendingPurpose" to heartbeat.pendingPurpose,
+                                    "pendingChannel" to heartbeat.pendingChannel,
+                                    "runActive" to heartbeat.runActive,
+                                    "error" to heartbeat.error,
+                                    "serverUrl" to (heartbeat.serverUrl ?: config.serverUrl),
+                                    "phoneIp" to net.ip,
+                                    "networkType" to net.networkType,
+                                ),
+                            )
+                        }
                     }
+                }
+                "playTone" -> {
+                    val kind = call.argument<String>("kind").orEmpty()
+                    SoundPlayer.play(this, kind)
+                    result.success(null)
                 }
                 "disconnect" -> {
                     val config = MobileOtpStore.config(this)
@@ -207,6 +223,7 @@ class MainActivity : FlutterActivity() {
 
     private fun buildState(): Map<String, Any?> {
         val config = MobileOtpStore.config(this)
+        val net = NetworkHelper.snapshot(this)
         return mapOf(
             "paired" to config.paired,
             "enabled" to config.enabled,
@@ -214,6 +231,8 @@ class MainActivity : FlutterActivity() {
             "profileId" to config.profileId,
             "deviceId" to config.deviceId,
             "deviceName" to config.deviceName,
+            "phoneIp" to net.ip,
+            "networkType" to net.networkType,
             "smsPermission" to hasSmsPermission(),
             "notificationPermission" to hasNotificationPermission(),
             "logs" to MobileOtpStore.getLogs(this),
