@@ -23,6 +23,11 @@ class MainActivity : FlutterActivity() {
     private var channel: MethodChannel? = null
     private var pendingPairLink: String? = null
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val otpTraceListener: () -> Unit = {
+        mainHandler.post {
+            channel?.invokeMethod("otpTraceChanged", buildState())
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +53,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         val methodChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
         channel = methodChannel
+        OtpTrace.listener = otpTraceListener
         methodChannel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "getState" -> result.success(buildState())
@@ -122,6 +128,7 @@ class MainActivity : FlutterActivity() {
                     runInBackground(
                         onError = {
                             MobileOtpStore.disconnect(this)
+                            OtpTrace.clear()
                             result.success(buildState())
                         },
                     ) {
@@ -133,6 +140,7 @@ class MainActivity : FlutterActivity() {
                             }
                         }
                         MobileOtpStore.disconnect(this)
+                        OtpTrace.clear()
                         mainHandler.post { result.success(buildState()) }
                     }
                 }
@@ -180,9 +188,20 @@ class MainActivity : FlutterActivity() {
                     MobileOtpStore.clearLogs(this)
                     result.success(buildState())
                 }
+                "clearOtpTrace" -> {
+                    OtpTrace.clear()
+                    result.success(buildState())
+                }
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onDestroy() {
+        if (OtpTrace.listener === otpTraceListener) {
+            OtpTrace.listener = null
+        }
+        super.onDestroy()
     }
 
     override fun onRequestPermissionsResult(
@@ -236,6 +255,7 @@ class MainActivity : FlutterActivity() {
             "smsPermission" to hasSmsPermission(),
             "notificationPermission" to hasNotificationPermission(),
             "logs" to MobileOtpStore.getLogs(this),
+            "otpTrace" to OtpTrace.snapshot(),
         )
     }
 
@@ -321,6 +341,7 @@ class MainActivity : FlutterActivity() {
                 deviceToken,
                 savedName,
             )
+            OtpTrace.clear()
             val heartbeat = MobileApi.heartbeat(MobileOtpStore.config(this))
             mapOf(
                 "ok" to true,

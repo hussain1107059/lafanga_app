@@ -82,6 +82,13 @@ class MobileOtpBridge {
     return MobileState.fromMap(raw);
   }
 
+  static Future<MobileState> clearOtpTrace() async {
+    final raw = await _channel.invokeMethod<Map<Object?, Object?>>(
+      'clearOtpTrace',
+    );
+    return MobileState.fromMap(raw);
+  }
+
   static Future<void> playTone(String kind) async {
     try {
       await _channel.invokeMethod<void>('playTone', {'kind': kind});
@@ -107,6 +114,49 @@ class ActivityLog {
   }
 }
 
+class OtpTraceEntry {
+  const OtpTraceEntry({
+    required this.id,
+    required this.at,
+    required this.code,
+    required this.purpose,
+    required this.channel,
+    required this.simLabel,
+    required this.forwarded,
+    required this.status,
+    required this.detail,
+  });
+
+  final int id;
+  final DateTime? at;
+  final String code;
+  final String? purpose;
+  final String? channel;
+  final String simLabel;
+  final bool forwarded;
+  final String status;
+  final String detail;
+
+  factory OtpTraceEntry.fromMap(Map<Object?, Object?> map) {
+    String? optionalText(Object? value) {
+      final text = '${value ?? ''}'.trim();
+      return text.isEmpty ? null : text;
+    }
+
+    return OtpTraceEntry(
+      id: (map['id'] as num?)?.toInt() ?? 0,
+      at: DateTime.tryParse('${map['at'] ?? ''}')?.toLocal(),
+      code: '${map['code'] ?? ''}',
+      purpose: optionalText(map['purpose']),
+      channel: optionalText(map['channel']),
+      simLabel: '${map['simLabel'] ?? ''}',
+      forwarded: map['forwarded'] == true,
+      status: '${map['status'] ?? ''}',
+      detail: '${map['detail'] ?? ''}',
+    );
+  }
+}
+
 class MobileState {
   const MobileState({
     required this.paired,
@@ -120,6 +170,7 @@ class MobileState {
     required this.smsPermission,
     required this.notificationPermission,
     required this.logs,
+    this.otpTrace = const [],
   });
 
   static const empty = MobileState(
@@ -134,6 +185,7 @@ class MobileState {
     smsPermission: false,
     notificationPermission: false,
     logs: [],
+    otpTrace: [],
   );
 
   final bool paired;
@@ -147,6 +199,7 @@ class MobileState {
   final bool smsPermission;
   final bool notificationPermission;
   final List<ActivityLog> logs;
+  final List<OtpTraceEntry> otpTrace;
 
   factory MobileState.fromMap(Map<Object?, Object?>? map) {
     if (map == null) return empty;
@@ -158,6 +211,19 @@ class MobileState {
           logs.add(ActivityLog.fromMap(item));
         } else if (item is Map) {
           logs.add(ActivityLog.fromMap(Map<Object?, Object?>.from(item)));
+        }
+      }
+    }
+    final rawTrace = map['otpTrace'];
+    final otpTrace = <OtpTraceEntry>[];
+    if (rawTrace is List) {
+      for (final item in rawTrace) {
+        if (item is Map<Object?, Object?>) {
+          otpTrace.add(OtpTraceEntry.fromMap(item));
+        } else if (item is Map) {
+          otpTrace.add(
+            OtpTraceEntry.fromMap(Map<Object?, Object?>.from(item)),
+          );
         }
       }
     }
@@ -173,6 +239,7 @@ class MobileState {
       smsPermission: map['smsPermission'] == true,
       notificationPermission: map['notificationPermission'] == true,
       logs: logs,
+      otpTrace: otpTrace,
     );
   }
 }

@@ -206,6 +206,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           await _refresh();
         }
         break;
+      case 'otpTraceChanged':
+        final args = call.arguments;
+        if (args is Map) {
+          setState(() {
+            _state = MobileState.fromMap(Map<Object?, Object?>.from(args));
+          });
+        } else {
+          await _refresh();
+        }
+        break;
       case 'nativeError':
         _showSnack('${call.arguments ?? 'Unexpected app error'}', error: true);
         break;
@@ -652,6 +662,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     setState(() => _state = next);
   }
 
+  Future<void> _clearOtpTrace() async {
+    final next = await MobileOtpBridge.clearOtpTrace();
+    if (!mounted) return;
+    setState(() => _state = next);
+  }
+
   void _showSnack(String message, {bool error = false}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
@@ -704,6 +720,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                 if (!state.paired) _buildPairCard() else _buildPairedHint(),
                 const SizedBox(height: 14),
                 _buildHowItWorksCard(),
+                if (state.otpTrace.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _buildOtpTraceCard(state),
+                ],
                 if (state.logs.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   _buildActivityCard(state),
@@ -1433,6 +1453,177 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     );
   }
 
+  String _otpPurposeLabel(OtpTraceEntry entry) {
+    final purpose = entry.purpose?.toLowerCase();
+    if (purpose == 'login') return 'Login OTP';
+    if (purpose == 'payment') {
+      final wallet = _walletLabel(entry.channel?.toLowerCase());
+      return wallet == null ? 'Payment OTP' : '$wallet Payment OTP';
+    }
+    final channel = _walletLabel(entry.channel?.toLowerCase());
+    if (channel != null) return '$channel SMS';
+    return 'OTP SMS';
+  }
+
+  Widget _buildOtpTraceCard(MobileState state) {
+    final entries = state.otpTrace.take(6).toList();
+    return _Panel(
+      glow: _teal.withValues(alpha: 0.08),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: _SectionLabel(text: 'OTP RECEIVED & FORWARDED'),
+              ),
+              TextButton(
+                onPressed: _clearOtpTrace,
+                style: TextButton.styleFrom(
+                  foregroundColor: _muted,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  minimumSize: const Size(0, 30),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+                child: const Text(
+                  'Clear',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          for (var index = 0; index < entries.length; index++) ...[
+            _buildOtpTraceEntry(entries[index], latest: index == 0),
+            if (index != entries.length - 1)
+              const Divider(color: _border, height: 20),
+          ],
+          const SizedBox(height: 4),
+          const Text(
+            'OTP codes are shown only in memory and are never saved or logged. They clear when the app restarts or the phone disconnects.',
+            style: TextStyle(color: Color(0xFF6F8B98), fontSize: 10.5, height: 1.35),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOtpTraceEntry(OtpTraceEntry entry, {required bool latest}) {
+    final forwarded = entry.forwarded;
+    final failed = entry.status == 'failed';
+    final color = forwarded ? _green : (failed ? _rose : _amber);
+    final statusText = forwarded ? 'FORWARDED' : (failed ? 'FAILED' : 'IGNORED');
+    final sim = entry.simLabel.trim();
+    final simLabel =
+        sim.isEmpty || sim == 'SIM ?' ? 'SIM unknown' : sim;
+    final code = entry.code.trim().isEmpty ? '-' : entry.code.trim();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                latest ? 'Latest SMS on this phone' : 'Earlier SMS',
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: color.withValues(alpha: 0.4)),
+              ),
+              child: Text(
+                statusText,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w900,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              _formatTime(entry.at),
+              style: const TextStyle(color: _muted, fontSize: 10.5),
+            ),
+          ],
+        ),
+        const SizedBox(height: 5),
+        Text(
+          '${_otpPurposeLabel(entry)}  |  Received on $simLabel',
+          style: const TextStyle(
+            color: Color(0xFFC7E3EA),
+            fontSize: 11.5,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: _OtpCodeBox(
+                label: 'RECEIVED',
+                value: code,
+                color: _tealBright,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 7),
+              child: Icon(
+                forwarded ? Icons.arrow_forward_rounded : Icons.block_rounded,
+                color: forwarded ? _green : color,
+                size: 18,
+              ),
+            ),
+            Expanded(
+              child: _OtpCodeBox(
+                label: 'FORWARDED',
+                value: forwarded ? code : '--',
+                color: forwarded ? _green : color,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              forwarded
+                  ? Icons.check_circle_rounded
+                  : (failed
+                      ? Icons.error_outline_rounded
+                      : Icons.info_outline_rounded),
+              color: color,
+              size: 15,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                entry.detail.isEmpty
+                    ? (forwarded ? 'Sent to PC bridge' : 'Not forwarded')
+                    : entry.detail,
+                style: const TextStyle(
+                  color: _muted,
+                  fontSize: 11.2,
+                  height: 1.35,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
   Widget _buildActivityCard(MobileState state) {
     final logs = state.logs.take(8).toList();
     return _Panel(
@@ -1510,6 +1701,56 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     String two(int n) => n.toString().padLeft(2, '0');
     return '${two(at.day)}/${two(at.month)} ${two(at.hour)}:${two(at.minute)}';
+  }
+}
+
+class _OtpCodeBox extends StatelessWidget {
+  const _OtpCodeBox({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFF0A1C24),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: color,
+              fontSize: 9,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 0.8,
+            ),
+          ),
+          const SizedBox(height: 3),
+          SelectableText(
+            value,
+            style: const TextStyle(
+              color: _ink,
+              fontSize: 20,
+              fontWeight: FontWeight.w800,
+              fontFamily: 'monospace',
+              letterSpacing: 2.2,
+              height: 1.15,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

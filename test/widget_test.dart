@@ -23,6 +23,30 @@ void main() {
           'text': 'Login OTP delivered to bridge',
         },
       ],
+      'otpTrace': [
+        {
+          'id': 7,
+          'at': '2026-12-30T06:56:00.000Z',
+          'code': '615209',
+          'purpose': 'login',
+          'channel': null,
+          'simLabel': 'SIM 2 - Airtel',
+          'forwarded': true,
+          'status': 'forwarded',
+          'detail': 'Login OTP sent to PC bridge',
+        },
+        {
+          'id': 6,
+          'at': '2026-12-30T06:55:30.000Z',
+          'code': '123456',
+          'purpose': 'payment',
+          'channel': 'bkash',
+          'simLabel': 'SIM 1',
+          'forwarded': false,
+          'status': 'ignored',
+          'detail': 'Bridge is waiting for Login OTP',
+        },
+      ],
     });
     expect(state.paired, isTrue);
     expect(state.enabled, isTrue);
@@ -34,6 +58,14 @@ void main() {
     expect(state.notificationPermission, isFalse);
     expect(state.logs, hasLength(1));
     expect(state.logs.first.ok, isTrue);
+    expect(state.otpTrace, hasLength(2));
+    expect(state.otpTrace.first.code, '615209');
+    expect(state.otpTrace.first.purpose, 'login');
+    expect(state.otpTrace.first.channel, isNull);
+    expect(state.otpTrace.first.simLabel, 'SIM 2 - Airtel');
+    expect(state.otpTrace.first.forwarded, isTrue);
+    expect(state.otpTrace.last.channel, 'bkash');
+    expect(state.otpTrace.last.forwarded, isFalse);
   });
 
   test('ConnectionResult carries the pending wallet channel', () {
