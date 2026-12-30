@@ -364,7 +364,7 @@ class MainActivity : FlutterActivity() {
         }
         val response = postJson(
             "$serverUrl/api/mobile/pair",
-            null,
+            token,
             payload.toString(),
             parsed["relayKey"],
         )
