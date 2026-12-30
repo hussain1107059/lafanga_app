@@ -67,7 +67,13 @@ class MainActivity : FlutterActivity() {
                     result.success(previewLink(link))
                 }
                 "pair" -> {
-                    if (!hasLocalNetworkPermission()) {
+                    val link = call.argument<String>("link").orEmpty()
+                    val parsed = parseLink(link)
+                    if (
+                        parsed != null &&
+                        parsed["relayKey"].isNullOrBlank() &&
+                        !hasLocalNetworkPermission()
+                    ) {
                         requestPermissions(
                             arrayOf(ACCESS_LOCAL_NETWORK_PERMISSION),
                             requestCodePermissions,
@@ -79,7 +85,6 @@ class MainActivity : FlutterActivity() {
                             ),
                         )
                     } else {
-                        val link = call.argument<String>("link").orEmpty()
                         val deviceName = call.argument<String>("deviceName").orEmpty()
                         runInBackground(
                             onError = { message ->
@@ -180,9 +185,6 @@ class MainActivity : FlutterActivity() {
                     ) {
                         needed.add(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    if (Build.VERSION.SDK_INT >= 37 && !hasLocalNetworkPermission()) {
-                        needed.add(ACCESS_LOCAL_NETWORK_PERMISSION)
-                    }
                     if (needed.isNotEmpty()) {
                         requestPermissions(needed.toTypedArray(), requestCodePermissions)
                     }
@@ -273,6 +275,7 @@ class MainActivity : FlutterActivity() {
         return mapOf(
             "paired" to config.paired,
             "enabled" to config.enabled,
+            "relayMode" to config.relayKey.isNotBlank(),
             "serverUrl" to config.serverUrl,
             "profileId" to config.profileId,
             "deviceId" to config.deviceId,
@@ -302,13 +305,29 @@ class MainActivity : FlutterActivity() {
         val url = uri.getQueryParameter("url")?.trim()?.trimEnd('/').orEmpty()
         val token = uri.getQueryParameter("token")?.trim().orEmpty()
         val profileId = uri.getQueryParameter("profileId")?.trim().orEmpty()
+        val relayKey = uri.getQueryParameter("key")?.trim().orEmpty()
         if (!url.startsWith("http://") && !url.startsWith("https://")) return null
         if (token.length < 10 || token.length > 300) return null
         if (profileId.length > 120) return null
+        if (relayKey.isNotBlank()) {
+            val relayUri = Uri.parse(url)
+            if (
+                !url.startsWith("https://") ||
+                relayUri.host.isNullOrBlank() ||
+                !relayUri.userInfo.isNullOrBlank() ||
+                !relayUri.query.isNullOrBlank() ||
+                !relayUri.fragment.isNullOrBlank() ||
+                !MobileRelayHttp.isValidKey(relayKey) ||
+                !Regex("^/relay/v1/[A-Za-z0-9_-]{32}$").matches(relayUri.path.orEmpty())
+            ) {
+                return null
+            }
+        }
         return mapOf(
             "serverUrl" to url,
             "token" to token,
             "profileId" to profileId,
+            "relayKey" to relayKey,
         )
     }
 
@@ -343,7 +362,12 @@ class MainActivity : FlutterActivity() {
             put("deviceName", deviceName)
             put("platform", "android")
         }
-        val response = postJson("$serverUrl/api/mobile/pair", null, payload.toString())
+        val response = postJson(
+            "$serverUrl/api/mobile/pair",
+            null,
+            payload.toString(),
+            parsed["relayKey"],
+        )
         if (response.first !in 200..299) {
             val message = responseError(response.first, response.second)
             MobileOtpStore.addLog(this, false, "Pairing failed: $message")
@@ -364,6 +388,7 @@ class MainActivity : FlutterActivity() {
             MobileOtpStore.savePairing(
                 this,
                 serverUrl,
+                parsed["relayKey"].orEmpty(),
                 resultProfile,
                 deviceId,
                 deviceToken,
@@ -390,7 +415,11 @@ class MainActivity : FlutterActivity() {
         url: String,
         token: String?,
         payload: String,
+        relayKey: String? = null,
     ): Pair<Int, String> {
+        if (!relayKey.isNullOrBlank()) {
+            return MobileRelayHttp.postJson(url, token, payload, relayKey)
+        }
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(url).openConnection() as HttpURLConnection).apply {

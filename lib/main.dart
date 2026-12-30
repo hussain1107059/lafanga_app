@@ -1076,8 +1076,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget _buildPermissionsCard(MobileState state) {
     final smsOk = state.smsPermission;
     final notifOk = state.notificationPermission;
-    final localNetworkOk = state.localNetworkPermission;
-    final allOk = smsOk && notifOk && localNetworkOk;
+    final localNetworkOk =
+        state.relayMode || state.localNetworkPermission;
+    final allOk = smsOk &&
+        notifOk &&
+        (state.relayMode || !state.paired || localNetworkOk);
     return _Panel(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1103,9 +1106,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           _PermissionRow(
             icon: Icons.wifi_tethering_rounded,
             title: 'Local network access',
-            subtitle: 'Required to connect to the PC bridge on Android 17',
+            subtitle: state.relayMode
+                ? 'Not needed while using the encrypted relay'
+                : 'Needed for direct LAN pairing on Android 17; relay pairing does not need it',
             granted: localNetworkOk,
-            requiredPermission: true,
+            requiredPermission: state.paired && !state.relayMode,
           ),
           if (!allOk) ...[
             const SizedBox(height: 12),

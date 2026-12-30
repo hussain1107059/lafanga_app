@@ -161,6 +161,7 @@ class MobileState {
   const MobileState({
     required this.paired,
     required this.enabled,
+    required this.relayMode,
     required this.serverUrl,
     required this.profileId,
     required this.deviceId,
@@ -177,6 +178,7 @@ class MobileState {
   static const empty = MobileState(
     paired: false,
     enabled: false,
+    relayMode: false,
     serverUrl: '',
     profileId: '',
     deviceId: '',
@@ -192,6 +194,7 @@ class MobileState {
 
   final bool paired;
   final bool enabled;
+  final bool relayMode;
   final String serverUrl;
   final String profileId;
   final String deviceId;
@@ -233,6 +236,7 @@ class MobileState {
     return MobileState(
       paired: map['paired'] == true,
       enabled: map['enabled'] == true,
+      relayMode: map['relayMode'] == true,
       serverUrl: '${map['serverUrl'] ?? ''}',
       profileId: '${map['profileId'] ?? ''}',
       deviceId: '${map['deviceId'] ?? ''}',

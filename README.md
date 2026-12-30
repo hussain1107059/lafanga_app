@@ -22,17 +22,17 @@ VS Code e ei folder ta alada window hishebe khulun (`File → Open Folder… →
 
 ## Pairing
 
-1. PC-te Lafanga bridge chalu thakbe ar phone+PC **same WiFi**-te thakbe.
+1. Bridge-er Cloudflare relay configure thakle phone+PC same WiFi-te thaka lagbe na. Relay URL set na thakle duita **same WiFi**-te thakbe.
 2. Chrome extension popup → **Live** tab → **Mobile Auto OTP** → **Pair phone**. 5-minute-er one-time QR + pairing link dekhay.
 3. Phone app khulun → **Scan QR code** (ba pairing link paste korun) → **Pair phone**. Ek Chrome profile-e **max 2 ta phone** pair kora jay (jemon login-er phone ar payment-er phone alada); 3rd phone add korte age extension popup theke ekta phone Remove korte hobe.
 4. SMS permission allow korun. Notification permission optional (delivery alert-er jonno).
 5. App **PAIRED** dekhale `Test connection` chele bridge reachable kina dekhte paren.
-6. Windows Firewall prompt ashle **Private networks**-e allow korun. Manual rule (admin PowerShell):
+6. LAN mode-e Windows Firewall prompt ashle **Private networks**-e allow korun. Manual rule (admin PowerShell):
    ```powershell
    New-NetFirewallRule -DisplayName "Lafanga Mobile OTP" -Direction Inbound -Protocol TCP -LocalPort 4791 -Profile Private -Action Allow
    ```
 
-Pairing link format: `lafanga://pair?url=http://<PC-LAN-IP>:4791&token=<oneTimeToken>&profileId=<profileId>`.
+Pairing link format: LAN mode `lafanga://pair?url=http://<PC-LAN-IP>:4791&token=<oneTimeToken>&profileId=<profileId>`; encrypted relay mode also includes a private `key` parameter in the scanned QR/link.
 Token one-time; phone eta `POST /api/mobile/pair` diye persistent device token-e exchange kore. Persistent token shudhu phone-er native `SharedPreferences`-e thake; UI/Dart layer-e kokhono pathano hoy na. Bridge-e token-er SHA-256 hash `.data/mobile-devices.json`-e save hoy.
 
 Phone theke pair remove: app-er **Disconnect** local key muche dey ar bridge reachable thakle phone-ta bridge theke-o unpair kore dey; extension popup-er device list theke **Remove** / **Remove all phones** bridge-e token revoke kore.
@@ -98,7 +98,7 @@ lafanga_app/
 
 - OTP code kothao log, notification, history ba SharedPreferences-e save hoy na.
 - Persisted data shudhu: bridge URL, profileId, deviceId, device token (phone-only), device name, enabled flag, non-secret activity log, ar duplicate-SMS-er SHA-256 fingerprint (code/body nei, sirf timestamp+sender+code-length hash).
-- Bridge URL `http://` LAN-e; public WiFi-te pair/use korben na. Bridge-er main control API (`4789`) loopback-only thake; phone shudhu dedicated mobile OTP port (`4791`) use kore.
+- LAN pairing `http://` local network-e; bridge-er main control API (`4789`) loopback-only thake. Encrypted relay pairing uses HTTPS and keeps the relay key only in native phone preferences and the local bridge pairing file; Cloudflare sees route, random channel/request IDs, and timing metadata, not request/response plaintext.
 - Extension theke phone remove korle phone-er token sathe sathe invalid hoy.
 
 ## Troubleshooting
@@ -107,6 +107,6 @@ lafanga_app/
 - **App theke Test connection click korle extension-e visual**: phone theke manual test heartbeat gele extension popup-er phone row-e **test OK** badge/pulse ar niche **Connection test OK: <phone> - just now** line dekhay, sathe ekbar toast ashe. Shudhu bridge reachability test; kono OTP code dekhay na.
 - **QR scan hoy na**: camera permission check korun; manual paste option ache (extension-er "Copy pairing link" button theke copy kore paste korun).
 - **Pairing failed / 401**: QR 5 minute-e expire hoy ba agei use hoy geche — extension theke abar **Pair phone** chele notun QR nin.
-- **Bridge unreachable**: phone ar PC same WiFi-e ache kina, PC-r LAN IP `http://<IP>:4791/health` phone browser-e khule dekhun, Windows Firewall-e TCP 4791 private network allow ache kina dekhte paren. Android 17-e app-ke **Local network access** permission din. Health page khulleo app error dile app 1.0.9+ update kore fresh QR scan korun; pairing failure-e actual Android connection error dekhabe.
+- **Bridge unreachable**: LAN mode-e phone ar PC same WiFi-e ache kina, PC-r LAN IP `http://<IP>:4791/health` phone browser-e khule dekhun, Windows Firewall-e TCP 4791 allow ache kina dekhun. Relay mode-e check Cloudflare Worker health at `<relay-url>/health`, and confirm bridge relay URL config is installed. Android 17-e direct LAN mode-er jonno **Local network access** permission din.
 - **OTP auto submit hocche na**: popup-e device **online** ache kina, phone-e SMS permission granted kina, ar bridge oi somoy OTP wait korche kina dekhe activity log dekhabe. Manual OTP box shob somoy fallback hishebe ache.
 - **PC-r IP/port badle**: abar pair korte hobe (bridge URL phone-e save thake).

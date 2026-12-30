@@ -11,6 +11,7 @@ import java.util.TimeZone
 
 data class MobileConfig(
     val serverUrl: String,
+    val relayKey: String,
     val profileId: String,
     val deviceId: String,
     val deviceToken: String,
@@ -24,6 +25,7 @@ data class MobileConfig(
 object MobileOtpStore {
     private const val PREFS = "lafanga_mobile_prefs"
     private const val KEY_SERVER_URL = "server_url"
+    private const val KEY_RELAY_KEY = "relay_key"
     private const val KEY_PROFILE_ID = "profile_id"
     private const val KEY_DEVICE_ID = "device_id"
     private const val KEY_DEVICE_TOKEN = "device_token"
@@ -51,6 +53,7 @@ object MobileOtpStore {
         val p = prefs(context)
         return MobileConfig(
             serverUrl = p.getString(KEY_SERVER_URL, "").orEmpty().trim().trimEnd('/'),
+            relayKey = p.getString(KEY_RELAY_KEY, "").orEmpty().trim(),
             profileId = p.getString(KEY_PROFILE_ID, "").orEmpty().trim(),
             deviceId = p.getString(KEY_DEVICE_ID, "").orEmpty().trim(),
             deviceToken = p.getString(KEY_DEVICE_TOKEN, "").orEmpty().trim(),
@@ -63,6 +66,7 @@ object MobileOtpStore {
     fun savePairing(
         context: Context,
         serverUrl: String,
+        relayKey: String,
         profileId: String,
         deviceId: String,
         deviceToken: String,
@@ -72,6 +76,7 @@ object MobileOtpStore {
         val cleanName = deviceName.trim().take(60).ifBlank { defaultDeviceName() }
         prefs(context).edit()
             .putString(KEY_SERVER_URL, cleanUrl)
+            .putString(KEY_RELAY_KEY, relayKey.trim())
             .putString(KEY_PROFILE_ID, profileId.trim())
             .putString(KEY_DEVICE_ID, deviceId.trim())
             .putString(KEY_DEVICE_TOKEN, deviceToken.trim())
@@ -84,6 +89,7 @@ object MobileOtpStore {
     fun disconnect(context: Context) {
         prefs(context).edit()
             .remove(KEY_SERVER_URL)
+            .remove(KEY_RELAY_KEY)
             .remove(KEY_PROFILE_ID)
             .remove(KEY_DEVICE_ID)
             .remove(KEY_DEVICE_TOKEN)

@@ -44,6 +44,7 @@ object MobileApi {
                 put("platform", "android")
                 if (test) put("test", true)
             }.toString(),
+            relayKey = config.relayKey,
         )
         if (response.code !in 200..299) {
             return HeartbeatResult(
@@ -81,6 +82,7 @@ object MobileApi {
             url = "${config.serverUrl}/api/mobile/unpair",
             token = config.deviceToken,
             payload = "{}",
+            relayKey = config.relayKey,
         )
         return response.code in 200..299 || response.code == 401
     }
@@ -105,6 +107,7 @@ object MobileApi {
             url = "${config.serverUrl}/api/mobile/otp",
             token = config.deviceToken,
             payload = payload.toString(),
+            relayKey = config.relayKey,
         )
         if (response.code !in 200..299) {
             return OtpDeliveryResult(
@@ -148,7 +151,21 @@ object MobileApi {
         url: String,
         token: String,
         payload: String,
+        relayKey: String,
     ): RawResponse {
+        if (relayKey.isNotBlank()) {
+            val response = MobileRelayHttp.postJson(
+                url,
+                token,
+                payload,
+                relayKey,
+            )
+            return RawResponse(
+                response.first,
+                response.second,
+                response.second.takeIf { response.first == 0 },
+            )
+        }
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(url).openConnection() as HttpURLConnection).apply {

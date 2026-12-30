@@ -8,6 +8,7 @@ void main() {
     final state = MobileState.fromMap({
       'paired': true,
       'enabled': true,
+      'relayMode': true,
       'serverUrl': 'http://192.168.0.10:4791',
       'profileId': 'p-profile',
       'deviceId': 'phone-1',
@@ -51,6 +52,7 @@ void main() {
     });
     expect(state.paired, isTrue);
     expect(state.enabled, isTrue);
+    expect(state.relayMode, isTrue);
     expect(state.serverUrl, 'http://192.168.0.10:4791');
     expect(state.deviceName, 'Pixel');
     expect(state.phoneIp, '192.168.0.57');
